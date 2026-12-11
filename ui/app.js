@@ -386,6 +386,8 @@ function _searchNavigate(url) {
   dom('topbarSearch').value = ''
   const [section, queryStr] = url.replace('#', '').split('?')
   if (section === 'audits' && queryStr) _auPendingId = new URLSearchParams(queryStr).get('auditId')
+  // #72 (2. Folgefehler): Maßnahmen-Treffer öffnen die konkrete Maßnahme
+  if (section === 'measures' && queryStr) { const mid = new URLSearchParams(queryStr).get('measureId'); if (mid) _measuresPending = { open: mid } }
   loadSection(section)
   if (section === 'reports' && queryStr) {
     const findingId = new URLSearchParams(queryStr).get('findingId')
@@ -5518,6 +5520,19 @@ async function triggerExport() {
   }
 }
 
+// Plan W: der eine passende Update-Weg je Installationsart, die Warnung für Git-Installationen und die letzte Sicherung
+function updateHowToHtml(data) {
+  if (!data || !data.installType) return ''
+  const type = ['docker', 'git', 'archive'].includes(data.installType) ? data.installType : 'archive'
+  const git = type === 'git' ? `<div style="margin-top:8px;color:var(--warning-text,#f0b429)"><i class="ph ph-warning"></i> ${t('maint_updateGitWarn')}</div>` : ''
+  const last = data.lastBackup ? `<div style="margin-top:6px;color:var(--text-subtle)">${t('maint_updateLastBackup')}: ${escHtml(new Date(data.lastBackup.at).toLocaleString())}</div>` : ''
+  return `<div style="margin-top:10px;font-size:12.5px">
+    <div>${t('maint_updateHowTo_' + type)}</div>
+    <code style="display:block;margin-top:4px;padding:6px 8px;background:var(--bg);border-radius:4px;user-select:all">${escHtml(data.updateCommand || '')}</code>
+    ${git}${last}
+    <div style="margin-top:6px;color:var(--text-subtle)">${t('maint_updateGuide')}</div></div>`
+}
+
 async function runUpdateCheck(force = true) {
   const btn = document.getElementById('btnUpdateCheck')
   const box = document.getElementById('updateCheckResult')
@@ -5531,9 +5546,9 @@ async function runUpdateCheck(force = true) {
     if (!res.ok || !data.ok) {
       box.innerHTML = `<span style="color:var(--danger-text,#f87171)"><i class="ph ph-warning-circle"></i> ${t('maint_updateCheckFailed')}${data.error ? ': ' + escHtml(data.error) : ''}</span>`
     } else if (data.updateAvailable) {
-      box.innerHTML = `<span style="color:var(--warning-text,#f0b429)"><i class="ph ph-arrow-circle-up"></i> ${t('maint_updateAvailable')} <strong>${escHtml(data.latestVersion)}</strong> (${t('maint_currentVersion')}: ${escHtml(data.currentVersion)}) — <a href="${escHtml(safeUrl(data.releaseUrl))}" target="_blank" rel="noopener noreferrer">${t('maint_updateViewRelease')}</a></span>`
+      box.innerHTML = `<span style="color:var(--warning-text,#f0b429)"><i class="ph ph-arrow-circle-up"></i> ${t('maint_updateAvailable')} <strong>${escHtml(data.latestVersion)}</strong> (${t('maint_currentVersion')}: ${escHtml(data.currentVersion)}) — <a href="${escHtml(safeUrl(data.releaseUrl))}" target="_blank" rel="noopener noreferrer">${t('maint_updateViewRelease')}</a></span>` + updateHowToHtml(data)
     } else {
-      box.innerHTML = `<span style="color:var(--success,#4ade80)"><i class="ph ph-check-circle"></i> ${t('maint_updateUpToDate')} (${escHtml(data.currentVersion)})</span>`
+      box.innerHTML = `<span style="color:var(--success,#4ade80)"><i class="ph ph-check-circle"></i> ${t('maint_updateUpToDate')} (${escHtml(data.currentVersion)})</span>` + updateHowToHtml(data)
     }
   } catch (e) {
     box.innerHTML = `<span style="color:var(--danger-text,#f87171)"><i class="ph ph-warning-circle"></i> ${t('maint_updateCheckFailed')}: ${escHtml(e.message)}</span>`

@@ -45,7 +45,8 @@ services:
   #   STORAGE_BACKEND=mariadb   (bzw. postgres)
   #   DB_HOST=mariadb           (bzw. postgres — der Servicename hier unten,
   #                              über das Compose-Standardnetzwerk erreichbar)
-  #   DB_USER / DB_PASS / DB_NAME — DB_PASS MUSS gesetzt werden, kein Default.
+  #   DB_USER / DB_PASS / DB_NAME — DB_PASS MUSS für ein Datenbank-Profil gesetzt werden, kein Default.
+  #   (Ohne Profil wird DB_PASS nicht gebraucht; früher verlangte `${DB_PASS:?…}` es bei jedem docker compose-Aufruf.)
   #
   # sqlite braucht keinen eigenen Service — es speichert direkt im ohnehin
   # gemounteten ./data-Verzeichnis (STORAGE_BACKEND=sqlite reicht aus).
@@ -67,7 +68,7 @@ services:
     environment:
       - MARIADB_DATABASE=${DB_NAME:-isms_builder}
       - MARIADB_USER=${DB_USER:-isms}
-      - MARIADB_PASSWORD=${DB_PASS:?DB_PASS muss gesetzt sein, z.B. in .env}
+      - MARIADB_PASSWORD=${DB_PASS:-}   # kein Standardwert: ohne DB_PASS startet PostgreSQL nicht, MariaDB legt kein Konto ohne Passwort an
       - MARIADB_RANDOM_ROOT_PASSWORD=yes
     volumes:
       - mariadb_data:/var/lib/mysql
@@ -86,7 +87,7 @@ services:
     environment:
       - POSTGRES_DB=${DB_NAME:-isms_builder}
       - POSTGRES_USER=${DB_USER:-isms}
-      - POSTGRES_PASSWORD=${DB_PASS:?DB_PASS muss gesetzt sein, z.B. in .env}
+      - POSTGRES_PASSWORD=${DB_PASS:-}   # kein Standardwert: ohne DB_PASS startet PostgreSQL nicht, MariaDB legt kein Konto ohne Passwort an
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:

@@ -55,7 +55,7 @@ async function search(query, topK = 8) {
   try {
     const { searchDoc } = require('../db/measuresCommon')
     const measures = (await require('../db/measuresStore').getAll()).map(searchDoc)
-    results.push(...collect(measures, 'Maßnahme', '#measures', terms))
+    results.push(...collect(measures, 'Maßnahme', m => `#measures?measureId=${encodeURIComponent(m.id)}`, terms))   // #72: Deep-Link
   } catch {}
 
   try {

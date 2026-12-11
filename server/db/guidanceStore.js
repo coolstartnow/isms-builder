@@ -450,6 +450,14 @@ const ARCH_SEED = [
     srcFile:       path.join(PROJECT_ROOT, 'THIRD-PARTY-LICENSES.md'),
     refreshContent: true,
   },
+  {
+    seedId:        'seed_module_update',
+    title:         { de: 'Aktualisieren (ab 1.84.1)', en: 'Updating (from 1.84.1)', fr: 'Mise à jour (à partir de la 1.84.1)', nl: 'Bijwerken (vanaf 1.84.1)', hu: 'Frissítés (1.84.1-től)', et: 'Uuendamine (alates 1.84.1)' },
+    srcFiles:      docFiles('module-update'),
+    refreshContent: true,
+    category:      'admin-intern',   // Betriebswissen für Administratoren
+    minRole:       'admin',
+  },
 ]
 
 function seedArchitectureDocs() {

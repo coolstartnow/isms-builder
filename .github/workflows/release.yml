@@ -12,6 +12,8 @@ jobs:
     timeout-minutes: 40
     permissions:
       contents: write
+      id-token: write        # OIDC-Token fuer die Provenance-Attestation von Archiv und update.sh
+      attestations: write
 
     steps:
       - name: Checkout
@@ -49,15 +51,52 @@ jobs:
         env:
           TAG_NAME: ${{ github.ref_name }}   # über env statt direkt im Skript (kein Einschleusen über den Tag-Namen)
         run: |
-          tar --exclude=node_modules --exclude=data --exclude=ssl \
-              --exclude=.env --exclude='.git' --exclude='*.log' \
-              --warning=no-file-changed \
-              -czf "isms-builder-${TAG_NAME}.tar.gz" . || true
+          # Frischer Checkout: nur versionierte Dateien. Ohne Nutzerdaten (data/), aber mit data/demo-bundles (Programmdateien –
+          # bis 1.85.0 fehlten sie: „Demo-Bundle für 'de' nicht gefunden“ bei Tar-Installationen). Danach wird das Archiv geprüft.
+          set -euo pipefail
+          mkdir -p release-assets
+          OUT="release-assets/isms-builder-${TAG_NAME}.tar.gz"
+          TAR="$RUNNER_TEMP/archive.tar"
+          tar --exclude=node_modules --exclude=./data --exclude=./ssl --exclude=.env --exclude=.git \
+              --exclude=./release-assets --exclude='*.log' -cf "$TAR" .
+          tar --exclude='*.log' -rf "$TAR" ./data/demo-bundles
+          gzip -9 -c "$TAR" > "$OUT"
+          tar -tzf "$OUT" > "$RUNNER_TEMP/list"
+          for f in package.json server/index.js ui/index.html data/demo-bundles/de.json data/demo-bundles/en.json; do
+            grep -qx "\./$f" "$RUNNER_TEMP/list" || { echo "Release-Archiv ungültig: $f fehlt"; exit 3; }
+          done
+          # ohne „| grep -q“ am Ende: mit pipefail könnte ein vorzeitig beendetes grep den Fund verschlucken
+          EXTRA="$(grep -E '^\./data/' "$RUNNER_TEMP/list" | grep -vE '^\./data/(demo-bundles/.*)?$' || true)"
+          if [ -n "$EXTRA" ]; then echo "Release-Archiv ungültig: Nutzerdaten unter data/"; echo "$EXTRA" | head; exit 3; fi
+          grep -qx '\./scripts/update\.sh' "$RUNNER_TEMP/list" || { echo "Release-Archiv ungültig: scripts/update.sh fehlt"; exit 3; }
+          # Update-Skript zusätzlich einzeln anhängen: Wer von 1.84 kommt, hat es noch nicht (Betriebsanleitung, Abschnitt 5)
+          cp scripts/update.sh release-assets/update.sh
+          if grep -Eq '(^|/)\.env$|(^|/)node_modules/|(^|/)\.git/' "$RUNNER_TEMP/list"; then echo "Release-Archiv ungültig: .env, node_modules oder .git"; exit 3; fi
+          echo "Release-Archiv: $OUT ($(wc -l < "$RUNNER_TEMP/list") Einträge)"
+
+
+      - name: Checksums
+        run: |
+          cd release-assets
+          sha256sum -- *.tar.gz update.sh > SHA256SUMS
+          cat SHA256SUMS
+
+      # Herkunftsnachweis (Sigstore) fuer Archiv und update.sh, pruefbar per:
+      #   gh attestation verify <Datei> --repo coolstartnow/isms-builder
+      - name: Attest build provenance (archive and update.sh)
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4
+        with:
+          subject-path: |
+            release-assets/*.tar.gz
+            release-assets/update.sh
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@efb35369e0ad2afab669f228072c1b0d510eae64 # v3
         with:
-          files: isms-builder-${{ github.ref_name }}.tar.gz
+          files: |
+            release-assets/*.tar.gz
+            release-assets/update.sh
+            release-assets/SHA256SUMS
           generate_release_notes: true
           body: |
             ## ISMS Builder ${{ github.ref_name }}

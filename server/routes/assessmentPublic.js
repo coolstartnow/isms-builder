@@ -3,6 +3,7 @@
 'use strict'
 
 const express         = require('express')
+const { isExpired } = require('../assessmentDue')   // Frist (1.84.1)
 const router          = express.Router()
 const assessmentStore = require('../db/assessmentStore')
 
@@ -27,6 +28,8 @@ const UI = {
     errInvalidMsg:   'Dieser Bewertungslink ist nicht gültig oder wurde bereits gelöscht.',
     errSubmitted:    'Bereits eingereicht',
     errSubmittedMsg: 'Dieser Fragebogen wurde bereits eingereicht und kann nicht erneut ausgefüllt werden.',
+    errExpired:      'Frist abgelaufen',
+    errExpiredMsg:   'Die Frist für diesen Fragebogen ist abgelaufen. Bitte wenden Sie sich an Ihren Ansprechpartner, wenn Sie noch antworten möchten.',
     errSave:         'Fehler',
     errSaveMsg:      'Die Antworten konnten nicht gespeichert werden.',
     requiredMark:    'Pflichtfeld',
@@ -53,6 +56,8 @@ const UI = {
     errInvalidMsg:   'This assessment link is not valid or has already been deleted.',
     errSubmitted:    'Already submitted',
     errSubmittedMsg: 'This questionnaire has already been submitted and cannot be filled in again.',
+    errExpired:      'Deadline passed',
+    errExpiredMsg:   'The deadline for this questionnaire has passed. Please contact your contact person if you would still like to respond.',
     errSave:         'Error',
     errSaveMsg:      'Your answers could not be saved.',
     requiredMark:    'Required',
@@ -79,6 +84,8 @@ const UI = {
     errInvalidMsg:   'Ce lien d\'évaluation n\'est pas valide ou a déjà été supprimé.',
     errSubmitted:    'Déjà soumis',
     errSubmittedMsg: 'Ce questionnaire a déjà été soumis et ne peut pas être rempli à nouveau.',
+    errExpired:      'Délai expiré',
+    errExpiredMsg:   'Le délai de ce questionnaire est expiré. Veuillez contacter votre interlocuteur si vous souhaitez encore répondre.',
     errSave:         'Erreur',
     errSaveMsg:      'Vos réponses n\'ont pas pu être enregistrées.',
     requiredMark:    'Obligatoire',
@@ -105,6 +112,8 @@ const UI = {
     errInvalidMsg:   'Deze beoordelingslink is niet geldig of is al verwijderd.',
     errSubmitted:    'Al ingediend',
     errSubmittedMsg: 'Deze vragenlijst is al ingediend en kan niet opnieuw worden ingevuld.',
+    errExpired:      'Termijn verstreken',
+    errExpiredMsg:   'De termijn voor deze vragenlijst is verstreken. Neem contact op met uw contactpersoon als u nog wilt antwoorden.',
     errSave:         'Fout',
     errSaveMsg:      'Uw antwoorden konden niet worden opgeslagen.',
     requiredMark:    'Verplicht',
@@ -131,6 +140,8 @@ const UI = {
     errInvalidMsg:   'Ez az értékelési hivatkozás érvénytelen, vagy már törölték.',
     errSubmitted:    'Már beküldve',
     errSubmittedMsg: 'Ezt a kérdőívet már beküldték, és nem tölthető ki újra.',
+    errExpired:      'A határidő lejárt',
+    errExpiredMsg:   'A kérdőív határideje lejárt. Ha még válaszolni szeretne, forduljon a kapcsolattartójához.',
     errSave:         'Hiba',
     errSaveMsg:      'A válaszokat nem sikerült elmenteni.',
     requiredMark:    'Kötelező',
@@ -157,6 +168,8 @@ const UI = {
     errInvalidMsg:   'See hindamislink ei ole kehtiv või on juba kustutatud.',
     errSubmitted:    'Juba esitatud',
     errSubmittedMsg: 'See küsimustik on juba esitatud ja seda ei saa uuesti täita.',
+    errExpired:      'Tähtaeg on möödas',
+    errExpiredMsg:   'Selle küsimustiku tähtaeg on möödas. Kui soovite siiski vastata, pöörduge oma kontaktisiku poole.',
     errSave:         'Viga',
     errSaveMsg:      'Teie vastuseid ei õnnestunud salvestada.',
     requiredMark:    'Kohustuslik',
@@ -177,6 +190,9 @@ router.get('/supplier-assessment/:token', (req, res) => {
 
   const u = ui(a.language)
   const locale = require('../languages').locale(a.language)
+
+  // Frist (1.84.1): offener Fragebogen nach dem Ende des Fälligkeitstags nicht mehr ausfüllbar
+  if (isExpired(a)) return res.status(410).send(errorPage(u.errExpired, u.errExpiredMsg))
 
   const alreadySubmitted = a.status !== 'pending'
   const dueDateHtml = a.dueDate
@@ -350,6 +366,7 @@ router.post('/supplier-assessment/:token', express.urlencoded({ extended: true }
   if (a.status !== 'pending') {
     return res.status(400).send(errorPage(u.errSubmitted, u.errSubmittedMsg))
   }
+  if (isExpired(a)) return res.status(410).send(errorPage(u.errExpired, u.errExpiredMsg))
 
   const allQs = a.questions.flatMap(s => s.questions)
   const str = v => (typeof v === 'string' ? v : '').trim().slice(0, 2000)

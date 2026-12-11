@@ -1,0 +1,6 @@
+{
+  "_note": "SHA-256 of demo start data shipped in data/ by earlier versions (git history and all tags). Used only to recognise demo files copied over a production instance.",
+  "rbac_users.json": ["1c42f337475cd7e89fe54e8e1517d9cee281fc8bc2ea32f523419be38bc2ac49","2c5a61a1b73d1d95ff5e911f020d6045baaf08d952414947ef71e6a512532720","77276782a82fc4f580cc106ded6bbafd24aad6200c3c5a5b89adce88bf8de4aa","fbdf80fc13e1dbc8ad4113a97110f0b7bbdfd2ee44584610ef56fd965c195d94"],
+  "templates.json": ["7b8696db16801a9d849606927bafc66cda31eed99bbdc3f04ae1a76d711ae32f","80977bfaff2c969ecee4b6e52e022e09a296e30d6b23d4a91d4ad06a6eccb572","89aa1b7e64bd4d5abc41e66521795af1b7e44aa76ae4d0034f9437fb8c29218f","fb742768cc4876b094ded0c7c7fcda592b84377eb2cf399418f1c0edcec599cc"],
+  "risks.json": ["0359ee930e9da4d41aba8c5bae04a5bacfd45be947aec20529f7082a8721184b","6c36808c2be1c0f9ce5cef35089fb10fe4f9b363bc907e1bf95cd1905494ddab","d78103597fed2721c135bff1a4df7f80c72d30841267fdaf2aa090efd715f02c"]
+}

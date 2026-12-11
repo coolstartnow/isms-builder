@@ -45,7 +45,7 @@ router.get('/auth/language-config', async (req, res) => {
 
 // ── Demo-Sprache nötig? (öffentlich) ──
 router.get('/auth/demo-lang-needed', (req, res) => {
-  res.json({ needed: !fs.existsSync(DEMO_LANG_FILE) })
+  res.json({ needed: !fs.existsSync(DEMO_LANG_FILE) && !productionState.isProduction() })   // nie im Produktivbetrieb (1.84.1)
 })
 
 // Login
@@ -143,7 +143,7 @@ router.post('/login', async (req, res) => {
   }
 
   // Admin-Erstlogin: Demo-Sprache noch nicht gewählt?
-  const needsDemoLang = userRaw.role === 'admin' && !fs.existsSync(DEMO_LANG_FILE)
+  const needsDemoLang = userRaw.role === 'admin' && !fs.existsSync(DEMO_LANG_FILE) && !productionState.isProduction()   // nie im Produktivbetrieb (lädt sonst Demodaten)
 
   return res.json({ username: userRaw.username, role: userRaw.role, domain: userRaw.domain, functions, has2FA, needsDemoLang, mustChangePassword: rbac.isPasswordChangeRequired(userRaw.username) })
 })

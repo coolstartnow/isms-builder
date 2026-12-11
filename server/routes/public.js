@@ -24,10 +24,15 @@ router.get('/public/entities', async (req, res) => {
 })
 
 // Jeder kann einen Vorfall melden
-router.post('/public/incident', async (req, res) => {
+router.post('/public/incident', require('../publicRateLimit').reportLimiter.middleware, async (req, res) => {   // Bremse (1.84.1)
   const { email, entityName, incidentType, description, measuresTaken, localContact, cleanedUp } = req.body || {}
   if (!email || !incidentType || !description) {
     return res.status(400).json({ error: 'email, incidentType und description sind Pflichtfelder.' })
+  }
+  // GHSA-gcfj: Textfelder nur als Text (Liste/Objekt/Zahl → 400 statt 500); cleanedUp nur als Wahrheitswert
+  const texts = { email, entityName, incidentType, description, measuresTaken, localContact }
+  if (Object.values(texts).some(v => v != null && typeof v !== 'string') || (cleanedUp != null && typeof cleanedUp !== 'boolean' && typeof cleanedUp !== 'string')) {
+    return res.status(400).json({ error: 'Invalid request.' })
   }
   const incident = await publicIncidentStore.create({ email, entityName, incidentType, description, measuresTaken, localContact, cleanedUp })
   res.status(201).json({ ok: true, refNumber: incident.refNumber, id: incident.id })

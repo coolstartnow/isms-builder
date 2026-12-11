@@ -101,7 +101,7 @@ async function reindexAll() {
   try {
     const { searchDoc } = require('../db/measuresCommon')
     const measures = await require('../db/measuresStore').getAll()
-    await indexMany(measures.map(searchDoc), 'Maßnahme', () => '#measures')
+    await indexMany(measures.map(searchDoc), 'Maßnahme', m => `#measures?measureId=${encodeURIComponent(m.id)}`)   // #72: Deep-Link
   } catch {}
 
   try {

@@ -29,10 +29,35 @@ function _isNewer(a, b) {
 }
 
 /**
+ * Installationsart und der passende Update-Befehl (Plan W). Docker: Image neu ziehen; sonst immer scripts/update.sh
+ * (sichert vorher, entpackt neben der Anwendung, prüft, fällt automatisch zurück). Git-Installationen werden damit
+ * einmalig auf Release-Archive umgestellt – kein „git pull“ mehr, sonst kämen nie wieder Daten-Konflikte zustande.
+ */
+function installInfo() {
+  const fs = require('fs'), path = require('path')
+  const root = path.join(__dirname, '..')
+  const docker = fs.existsSync('/.dockerenv') || process.env.ISMS_DOCKER === '1'
+  const installType = docker ? 'docker' : fs.existsSync(path.join(root, '.git')) ? 'git' : 'archive'
+  const updateCommand = docker ? 'docker compose pull && docker compose up -d' : `sudo bash ${path.join(root, 'scripts/update.sh')} --apply`
+  // Letzte Sicherung vor einem Versionswechsel (vom Server selbst angelegt, data/.update-backups)
+  let lastBackup = null
+  try {
+    const g = require('./dataGuard'), dir = process.env.DATA_DIR || path.join(root, 'data')
+    const last = g.listBackups(dir).pop()
+    if (last) lastBackup = { name: last, at: fs.statSync(path.join(dir, g.BACKUP_DIR, last)).mtime.toISOString() }
+  } catch { /* keine Sicherung */ }
+  return { installType, updateCommand, lastBackup }
+}
+
+/**
  * @param {boolean} force Cache ignorieren und neu abfragen.
  * @returns {Promise<{ok:boolean, currentVersion:string, latestVersion?:string, updateAvailable?:boolean, releaseUrl?:string, checkedAt?:string, error?:string}>}
  */
 async function checkForUpdate(force = false) {
+  return { ...(await _check(force)), ...installInfo() }
+}
+
+async function _check(force) {
   const currentVersion = require('../package.json').version
 
   if (!force && _cache && Date.now() - _cache.at < CACHE_TTL_MS) {
@@ -74,4 +99,4 @@ async function checkForUpdate(force = false) {
   }
 }
 
-module.exports = { checkForUpdate }
+module.exports = { checkForUpdate, installInfo }

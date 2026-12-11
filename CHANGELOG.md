@@ -12,6 +12,37 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [1.84.1] — 2026-12-11
+
+> **Sicherheits-Release – kein Funktions-Release.** 1.84.1 behebt zwei Sicherheitslücken (Lesen beliebiger Dateien im Datenschutzmodul durch Konten mit der Rolle Content Owner; Stillstand des Servers durch Passwörter mit ungültigen Zeichen, ohne Anmeldung auslösbar) schließt weitere Schwachstellen (fehlende Bremse der öffentlichen Vorfallmeldung, Demodaten im Produktivsystem, abgelaufene Lieferanten-Links nahmen weiter Antworten an) und bringt einen sicheren Update-Weg (`update.sh`). **Neue Funktionen gibt es nicht; sie kommen mit dem nächsten Funktions-Release.** Alle Installationen von 1.84.0 und älter sollten aktualisieren. Die Daten bleiben unverändert.
+
+> **Hinweise zum Update:**
+> - **Aktualisieren Sie mit dem neuen Update-Skript** (`update.sh`, liegt dem Release einzeln bei) oder mit Docker (`docker compose pull && docker compose up -d`). **Nie** ein Quellcode-ZIP über die Anwendung entpacken und bei Installationen aus `git clone` **kein `git pull`**: Das Repository enthält Demo-Dateien unter `data/`, die Ihre Echtdaten überschreiben. Anleitung: `docs/module-update.md` (sechs Sprachen) und README, Abschnitt „Updating“.
+> - Passwörter mit ungültigen Zeichen (einzelnes Surrogat) werden abgewiesen; normale Passwörter, auch mit Umlauten und Emoji, sind nicht betroffen.
+
+### Sicherheit
+- **Datei-Downloads im Datenschutzmodul (DSB, AV-Verträge):** Dateipfade setzt nur noch der Upload; Anlegen und Ändern ignorieren `filePath`/`filename` aus dem Client. Ausgeliefert wird nur eine Datei, die tatsächlich im Upload-Ordner `data/gdpr/files` liegt, sonst 404. Ein Upload ohne zugehörigen AV-Vertrag wird abgelehnt und gibt keinen Serverpfad mehr zurück. Dateinamen im Kopf `Content-Disposition` werden maskiert. Die übrigen Download-Routen (BCM, Governance, Recht, Dokumente, Guidance) wurden mit demselben Angriff geprüft.
+- **Anmeldung und Passwörter mit ungültigen Zeichen:** Ein Passwort mit einem einzelnen (ungepaarten) Surrogat ließ bcryptjs 2.4.3 mehrere Sekunden rechnen; währenddessen antwortete der Server niemandem – ohne Anmeldung auslösbar. Solche Passwörter kommen nicht mehr an bcrypt: Login antwortet 401, Passwortwechsel und Benutzerverwaltung 400 (`server/textSafe.js`, läuft auch unter Node.js 18). Der Vergleichs-Hash für unbekannte Konten wird asynchron berechnet.
+- **Typprüfung öffentlicher Routen:** Vorfallmeldung, Bestätigungsseite (`lang`, `recipientName`) und Sync-Anmeldung antworten auf Listen, Zahlen oder Objekte mit 400 statt 500.
+- **Demodaten nie im Produktivbetrieb:** Nach dem Wechsel in den Produktivbetrieb (Demo-Reset) erschien beim nächsten Admin-Login die Demo-Sprachauswahl; die Wahl einer Sprache lud Demodaten in das Produktivsystem (Meldung eines Nutzers). Der Reset behält die Sprachmarkierung, die Anmeldung fragt im Produktivbetrieb nicht mehr nach der Demo-Sprache, und `POST /admin/demo-load-bundle` antwortet dort mit 409.
+- **Bremse für die öffentliche Vorfallmeldung:** Meldungen ohne Anmeldung sind je Adresse (Standard 5 in 10 Minuten) und insgesamt (120 je Stunde) begrenzt, darüber 429 mit `Retry-After` – sonst ließ sich der Posteingang des CISO fluten. Einstellbar mit `PUBLIC_REPORT_PER_IP`, `PUBLIC_REPORT_WINDOW_MIN`, `PUBLIC_REPORT_PER_HOUR`; hinter einem Proxy `TRUST_PROXY` setzen.
+- **Lieferanten-Selbstauskunft:** Ein Link mit Fälligkeitsdatum nimmt nach dem Ende des Fälligkeitstags keine Antworten mehr an (410, auch nicht beim Ansehen). Ohne Fälligkeitsdatum gilt er wie bisher.
+
+### Hinzugefügt
+- **Update-Skript `scripts/update.sh`** (auch einzeln am Release, mit Prüfsumme und Herkunftsnachweis): erkennt die Installation aus dem systemd-Dienst, **sichert Pflicht-mäßig** `data/`, `.env` und Schlüssel-/Zertifikatsdateien nach `/var/backups/isms-builder/`, entpackt das Release **neben** der Anwendung, lehnt Archive mit Dateien unter `data/` ab, prüft die Prüfsumme, führt `npm ci` aus, übernimmt `.env` und Daten, startet und prüft Dienst, Version und Anzahl der Datensätze – bei einem Fehler **automatischer Rückfall**. Ohne `--apply` nur Prüfung; `--rollback`, `--restore`, `--file`, `--version`, `--keep-backups`. Installationen aus `git clone` werden dabei auf Release-Archive umgestellt.
+- **Startschutz:** Ist die Instanz im Produktivbetrieb und liegen Demo-Startdateien in `data/`, startet der Server nicht und nennt den Befehl zur Wiederherstellung.
+- **Sicherung bei jedem Versionswechsel:** Der Server kopiert `data/` vor dem ersten Lesen einer neuen Version nach `data/.update-backups/` (die letzten drei).
+- **Versionsprüfung** (Wartung) nennt den passenden Update-Befehl je Installationsart (Docker, Skript, Git mit Warnung vor `git pull`) und die letzte Sicherung.
+- **Anleitung „Aktualisieren (ab 1.84.1)“** (`docs/module-update*.md`, sechs Sprachen, im Systemhandbuch für Administratoren); README mit Hinweis oben und Abschnitt „Updating“, Quellenwarnung berichtigt (es gibt Release-Archive).
+
+### Behoben
+- **Suche:** Treffer zu Maßnahmen öffnen die einzelne Maßnahme (Diskussion #72); für die semantische Suche einmal „Index neu aufbauen“.
+- **Release-Archiv:** enthält jetzt die Demo-Bundles (`data/demo-bundles`; bisher „Demo-Bundle für 'de' nicht gefunden“ bei Installationen aus dem Archiv), wird nach dem Bau geprüft (keine Nutzerdaten, `.env`, `node_modules`, `.git`) und bricht bei Fehlern ab; dazu `SHA256SUMS` und ein Herkunftsnachweis für Archiv und `update.sh`.
+- **Docker:** `docker compose pull` bzw. `up -d` scheiterte ohne gesetztes `DB_PASS` („DB_PASS muss gesetzt sein“), obwohl die Datenbank-Dienste nur über Profile starten. `docker-compose.yml` verlangt `DB_PASS` jetzt nur noch, wenn ein Datenbank-Profil genutzt wird; ein Standardpasswort gibt es weiterhin nicht (ohne `DB_PASS` startet PostgreSQL nicht, MariaDB legt kein Konto ohne Passwort an – echt geprüft).
+- **Abhängigkeiten (nur Entwicklung/Tests):** `cross-spawn` und `ws` auf Fassungen ohne bekannte Lücken angehoben; die Anwendung selbst (Produktionsabhängigkeiten) hatte keine bekannte Lücke.
+
+---
+
 ## [1.84.0] — 2026-11-15
 
 > Enthält die Korrekturen aus 1.81.2. Schwerpunkte: Vollexport meldet beendete Sitzung, Anleitung „Sichern und Wiederherstellen“, Korrektur der Rollentabelle in der Anleitung „Richtlinien-Bestätigung“ (Reader sehen nur Kennzahlen), Rechtlicher Hinweis zu ISO, NEN 7510 und TISAX, Asset-Liste sortiert und sortierbar, Verknüpfte Dokumente im SoA direkt öffnen, Notweg und Schutz bei der 2FA-Pflicht, Eigene SoA-Gruppen im Mobile-Sync, Werte in Inline-Handlern abgesichert, Pflicht-2FA wird jetzt auch unter SQLite/MariaDB/PostgreSQL durchgesetzt, Optionaler API-Schlüssel für die KI-Anbindung (und KI-Einstellungen gelten jetzt unter allen Speichern), Tab „Custom Controls“ ausschaltbar, Eigene SoA-Gruppen (eigene Frameworks anlegen und per JSON-Datei importieren), Courier-Ersatz in allen PDFs und Druckansichten (Nimbus Mono PS), PDF-Schrift für alle PDFs und Druckansichten (alle EU-Sprachen), PDF-Formular und Sprachauswahl für die Lieferanten-Selbstauskunft, Lieferanten-Briefkasten-Anschluss, Fragebogen-Vorlagen und NIS2-Katalog für die Lieferanten-Selbstauskunft (Auswahl und Pflichtfelder je Lieferant), außerdem: CSV-Export und -Import für Dokumente, Platzhalter in Texten füllen, zwei Wege für KI-Entwürfe, 134 Vorlagen-Titel, DSFA mit Vorlagen, Vorabprüfung und DSB-Prüfablauf, Korrektur der Dokumentenkennungen.

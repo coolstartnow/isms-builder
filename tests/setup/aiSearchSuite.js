@@ -38,7 +38,7 @@ function runAiSearchSuite(backend) {
       const r = (await authedGet(app, c.editor, `/api/ai/search?q=${TOKEN}`)).body.results
       const url = type => r.find(x => x.type === type)?.url
       expect(url('Risiko')).toBe('#risks'); expect(url('Sicherheitsziel')).toBe('#goals'); expect(url('Asset')).toBe('#assets')
-      expect(url('Lieferant')).toBe('#suppliers'); expect(url('Schulung')).toBe('#training'); expect(url('Maßnahme')).toBe('#measures')
+      expect(url('Lieferant')).toBe('#suppliers'); expect(url('Schulung')).toBe('#training'); expect(url('Maßnahme')).toMatch(/^#measures\?measureId=/)   // #72: Deep-Link
       expect(url('Finding')).toMatch(/^#reports\?findingId=/)
     })
 

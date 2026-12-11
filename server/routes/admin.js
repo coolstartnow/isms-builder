@@ -156,7 +156,7 @@ router.post('/admin/users', requireAuth, authorize('admin'), async (req, res) =>
     await auditStore.append({ user: req.user, action: 'create', resource: 'user', resourceId: username, detail: `Rolle: ${role} | Funktionen: ${fnStr}` })
     res.status(201).json(user)
   } catch (e) {
-    res.status(409).json({ error: e.message })
+    res.status(e.status === 400 ? 400 : 409).json({ error: e.message })   // 400: ungültiges Passwort (GHSA-gcfj), sonst Konflikt
   }
 })
 
@@ -544,9 +544,11 @@ router.post('/admin/demo-reset', requireAuth, authorize('admin'), async (req, re
     // Demo-Logo entfernen; der Hinweis „Firmenlogo setzen“ bleibt aktiv, bis ein eigenes Logo hochgeladen ist
     const logoRequired = orgLogo.prepareForProduction()
 
-    // Write demo-reset flag; remove demo-lang flag so next admin login can pick language again
+    // Write demo-reset flag. Die Sprachmarkierung bleibt bestehen: Fehlt sie, öffnete die Anmeldeseite beim nächsten Admin-Login
+    // die Demo-Sprachauswahl, und ein Klick auf eine Sprache lud die Demodaten in das gerade zurückgesetzte Produktivsystem
+    // (Meldung eines Nutzers, 1.84.1). Fehlt sie, wird „skip“ eingetragen.
     fs.writeFileSync(FLAG_FILE, nowISO())
-    if (fs.existsSync(DEMO_LANG_FILE)) try { fs.unlinkSync(DEMO_LANG_FILE) } catch {}
+    if (!fs.existsSync(DEMO_LANG_FILE)) try { fs.writeFileSync(DEMO_LANG_FILE, JSON.stringify({ lang: 'skip', setAt: nowISO() })) } catch {}
 
     // Das Speicher-Backend und die .env bleiben unverändert (der Mobile-Sync läuft nur mit STORAGE_BACKEND=json); die Speicher im Prozess
     // lesen ihre Daten neu ein, ein Neustart des Servers ist nicht nötig.
@@ -668,6 +670,10 @@ router.post('/admin/demo-load-bundle', requireAuth, authorize('admin'), express.
   try {
     const { lang } = req.body || {}
     const SUPPORTED = require('../languages').completeCodes()
+    // Produktivbetrieb: keine Demodaten über die Sprachauswahl (der bewusste Weg zurück in die Demo bleibt der Demo-Import der Exportdatei)
+    if (lang && lang !== 'skip' && productionState.isProduction()) {
+      return res.status(409).json({ error: 'Demo data cannot be loaded in production mode.' })
+    }
 
     // Mark lang as set regardless of whether data is loaded (skip = no data, just flag)
     fs.writeFileSync(DEMO_LANG_FILE, JSON.stringify({ lang: lang || 'skip', setAt: nowISO() }))

@@ -14,7 +14,7 @@ const { searchDoc } = require('../db/measuresCommon')
 const TOM_MIN_RANK = 3
 const ADMIN_RANK = require('../auth').ROLE_RANK.admin
 const tomDenied = (req, res) => { res.status(403).json({ error: 'Mindestens contentowner-Rolle erforderlich' }); return true }
-const indexSafe = async m => { try { await embeddingStore.indexDoc(searchDoc(m), 'Maßnahme', '#measures') } catch { /* KI-Index optional */ } }
+const indexSafe = async m => { try { await embeddingStore.indexDoc(searchDoc(m), 'Maßnahme', `#measures?measureId=${encodeURIComponent(m.id)}`) } catch { /* KI-Index optional */ } }
 
 // Verknüpfungen müssen auf vorhandene SoA-Controls bzw. Feststellungen zeigen (keine hängenden Verweise)
 async function checkLinks(body) {

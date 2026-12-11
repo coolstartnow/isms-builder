@@ -3,6 +3,12 @@
 
 require('dotenv').config({ path: require('path').join(__dirname, '../.env') })
 
+// Echtdaten schützen, bevor ein Speicher sie liest (Plan W): Startschutz, Neuinstallation, Sicherung vor Versionswechsel
+if (process.env.NODE_ENV !== 'test') {
+  try { require('./dataGuard').run(require('../package.json').version) }
+  catch (e) { if (e.code === 'DEMO_OVER_PRODUCTION') { console.error(e.message); process.exit(1) } throw e }
+}
+
 const express = require('express')
 const asyncSafe = require('./asyncSafe')   // vor allen Routen: abgelehnte async-Handler → Fehlerantwort statt Prozessende
 const fs = require('fs')

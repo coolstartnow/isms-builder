@@ -93,13 +93,16 @@ let USERS = loadUsers()
 // Passwort eines Benutzers prüfen (async, bcrypt)
 // Platzhalter-Hash gleichen Aufwands: Auch für unbekannte Benutzer wird ein bcrypt-Vergleich ausgeführt, damit die Antwortzeit
 // nicht verrät, ob ein Konto existiert (Benutzer-Aufzählung per Timing, GHSA-8w4w-fqgh-c4fq). Erst bei Bedarf berechnet.
+// Asynchron berechnet (nicht hashSync): die erste Anmeldung blockierte sonst den Server für die Dauer eines Hashes (GHSA-gcfj).
 let _dummyHash = null
-const dummyHash = () => _dummyHash || (_dummyHash = bcrypt.hashSync(require('crypto').randomBytes(16).toString('hex'), BCRYPT_ROUNDS))
+const dummyHash = () => _dummyHash || (_dummyHash = bcrypt.hash(require('crypto').randomBytes(16).toString('hex'), BCRYPT_ROUNDS))
 
 async function verifyPassword(username, plaintext) {
   const u = Object.prototype.hasOwnProperty.call(USERS, username) ? USERS[username] : null
+  // GHSA-gcfj: ungültige Zeichenfolge nie an bcrypt (Blockade); gleicher Zeitaufwand wie ein unbekanntes Konto
+  if (!require('./textSafe').isWellFormed(plaintext)) { await bcrypt.compare('', await dummyHash()); return false }
   if (!u || !u.passwordHash) {
-    await bcrypt.compare(String(plaintext == null ? '' : plaintext), dummyHash())
+    await bcrypt.compare(String(plaintext == null ? '' : plaintext), await dummyHash())
     return false
   }
   return bcrypt.compare(plaintext, u.passwordHash)
@@ -110,7 +113,7 @@ async function verifyPassword(username, plaintext) {
 // Setzt der Nutzer sein Passwort selbst, entfällt die Pflicht.
 // keepJti: Sitzung, die beim Passwortwechsel bestehen bleibt (die eigene); alle übrigen Sitzungen des Kontos werden beendet.
 async function setPasswordHash(username, plaintext, { mustChange = false, keepJti } = {}) {
-  const hash = await bcrypt.hash(plaintext, BCRYPT_ROUNDS)
+  const hash = await bcrypt.hash(require('./textSafe').assertPassword(plaintext), BCRYPT_ROUNDS)
   if (!USERS[username]) return false
   sessionStore.revokeUser(username, keepJti)
   USERS[username].passwordHash = hash
@@ -181,7 +184,7 @@ function confirmTotpVerified(username) {
 
 async function createUser({ username, email, domain, role, functions, password, mustChangePassword }) {
   if (USERS[username]) throw new Error('User already exists')
-  const passwordHash = await bcrypt.hash(password || 'changeme', BCRYPT_ROUNDS)
+  const passwordHash = await bcrypt.hash(require('./textSafe').assertPassword(password || 'changeme'), BCRYPT_ROUNDS)
   USERS[username] = {
     username, email: email || '', domain: domain || 'Global',
     role: role || 'reader', functions: Array.isArray(functions) ? functions : [],
@@ -205,7 +208,7 @@ async function updateUser(username, { email, domain, role, functions, password, 
     sessionStore.revokeUser(username, keepJti)
   }
   if (password) {
-    u.passwordHash = await bcrypt.hash(password, BCRYPT_ROUNDS)
+    u.passwordHash = await bcrypt.hash(require('./textSafe').assertPassword(password), BCRYPT_ROUNDS)
     if (mustChangePassword === true) u.mustChangePassword = true; else delete u.mustChangePassword
   }
   saveUsers(USERS)

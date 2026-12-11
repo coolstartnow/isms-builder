@@ -57,6 +57,7 @@ RUN chmod +x docker-entrypoint.sh \
 
 # Environment defaults (override via .env.docker oder docker run -e)
 ENV NODE_ENV=production \
+    ISMS_DOCKER=1 \
     PORT=3000 \
     JWT_EXPIRES_IN=8h \
     DEV_HEADER_AUTH=false \

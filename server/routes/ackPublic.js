@@ -181,7 +181,9 @@ router.post('/ack/:token', express.urlencoded({ extended: false }), async (req, 
   // (s. server/index.js) — ohne aktiviertes TRUST_PROXY koennte ein Client den
   // Header sonst selbst mitschicken und die hier gespeicherte IP faelschen.
   const ip   = req.ip || ''
-  const name = (req.body.recipientName || '').trim().slice(0, 200)
+  const rawName = req.body && req.body.recipientName
+  if (rawName != null && typeof rawName !== 'string') return res.status(400).type('text/plain').send('Bad request')   // GHSA-gcfj
+  const name = (rawName || '').trim().slice(0, 200)
 
   const ack = isTokenFormat(req.params.token) ? await ackStore.confirmByToken(req.params.token, { recipientName: name, ipAddress: ip }) : null
   if (!ack) {

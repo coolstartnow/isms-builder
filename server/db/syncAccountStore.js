@@ -60,6 +60,7 @@ function normalizeKey(token) {
   return raw.length === 32 && [...raw].every(c => ALPHABET.includes(c)) ? raw : null
 }
 function normalizeCode(code) {
+  if (code != null && typeof code !== 'string') return null   // GHSA-gcfj: nur Text
   const raw = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '')
   return raw.length === 12 && [...raw].every(c => ALPHABET.includes(c)) ? raw : null
 }

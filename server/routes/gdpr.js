@@ -19,6 +19,19 @@ const gdprUpload = multer({
   }
 })
 
+// GHSA-fvrh (1.84.1): Dateipfade setzt nur der Upload, nie der Client; ausgeliefert wird nur, was im Upload-Ordner liegt.
+const GDPR_FILES_DIR = require('../paths').dataPath('gdpr', 'files')
+const noFileFields = body => { const { filePath, filename, ...rest } = body || {}; return rest }   // eslint-disable-line no-unused-vars
+function storedFile(p) {
+  if (!p || typeof p !== 'string') return null
+  try {
+    const real = fs.realpathSync(path.resolve(GDPR_FILES_DIR, p))
+    const base = fs.realpathSync(GDPR_FILES_DIR)
+    return real.startsWith(base + path.sep) && fs.statSync(real).isFile() ? real : null
+  } catch { return null }
+}
+const dispositionName = n => String(n || 'datei').replace(/["\\\r\n]/g, '_')
+
 function authorizeContentOwner(req, res, next) {
   const rank = req.roleRank || 0
   if (rank >= 3) return next()
@@ -44,7 +57,7 @@ router.get('/gdpr/dsb', requireAuth, authorize('reader'), async (req, res) => {
   res.json(await gdprStore.dsb.get())
 })
 router.put('/gdpr/dsb', requireAuth, authorizeContentOwner, async (req, res) => {
-  res.json(await gdprStore.dsb.update(req.body))
+  res.json(await gdprStore.dsb.update(noFileFields(req.body)))
 })
 router.post('/gdpr/dsb/upload', requireAuth, authorizeContentOwner, (req, res) => {
   gdprUpload.single('file')(req, res, async (err) => {
@@ -56,12 +69,12 @@ router.post('/gdpr/dsb/upload', requireAuth, authorizeContentOwner, (req, res) =
 })
 router.get('/gdpr/dsb/file', requireAuth, authorize('reader'), async (req, res) => {
   const data = await gdprStore.dsb.get()
-  if (!data.filePath || !fs.existsSync(data.filePath)) return res.status(404).json({ error: 'File not found' })
+  const file = storedFile(data.filePath)
+  if (!file) return res.status(404).json({ error: 'File not found' })
   const ext = data.filename ? path.extname(data.filename).toLowerCase() : '.bin'
-  const mime = ext === '.pdf' ? 'application/pdf' : 'application/octet-stream'
-  res.setHeader('Content-Type', mime)
-  if (data.filename) res.setHeader('Content-Disposition', `inline; filename="${data.filename}"`)
-  res.sendFile(path.resolve(data.filePath))
+  res.setHeader('Content-Type', ext === '.pdf' ? 'application/pdf' : 'application/octet-stream')
+  if (data.filename) res.setHeader('Content-Disposition', `inline; filename="${dispositionName(data.filename)}"`)
+  res.sendFile(file)
 })
 
 // Löschprotokoll (Art. 17 DSGVO)
@@ -139,12 +152,12 @@ router.get('/gdpr/av/:id', requireAuth, authorize('reader'), async (req, res) =>
 })
 router.get('/gdpr/av/:id/file', requireAuth, authorize('reader'), async (req, res) => {
   const item = await gdprStore.av.getById(req.params.id)
-  if (!item || !item.filePath || !fs.existsSync(item.filePath)) return res.status(404).json({ error: 'File not found' })
+  const file = item && storedFile(item.filePath)
+  if (!file) return res.status(404).json({ error: 'File not found' })
   const ext = item.filename ? path.extname(item.filename).toLowerCase() : '.bin'
-  const mime = ext === '.pdf' ? 'application/pdf' : 'application/octet-stream'
-  res.setHeader('Content-Type', mime)
-  if (item.filename) res.setHeader('Content-Disposition', `inline; filename="${item.filename}"`)
-  res.sendFile(path.resolve(item.filePath))
+  res.setHeader('Content-Type', ext === '.pdf' ? 'application/pdf' : 'application/octet-stream')
+  if (item.filename) res.setHeader('Content-Disposition', `inline; filename="${dispositionName(item.filename)}"`)
+  res.sendFile(file)
 })
 router.post('/gdpr/av/upload', requireAuth, authorizeContentOwner, (req, res) => {
   gdprUpload.single('file')(req, res, async (err) => {
@@ -156,14 +169,16 @@ router.post('/gdpr/av/upload', requireAuth, authorizeContentOwner, (req, res) =>
       if (!updated) { fs.unlink(req.file.path, () => {}); return res.status(404).json({ error: 'AV not found' }) }
       return res.json(updated)
     }
-    res.json({ filePath: req.file.path, filename: req.file.originalname })
+    // Ohne Vertrag kein Upload: ein loser Pfad in der Antwort ließe sich sonst später an einen Vertrag hängen (GHSA-fvrh)
+    fs.unlink(req.file.path, () => {})
+    res.status(400).json({ error: 'A processing agreement is required for the upload.' })
   })
 })
 router.post('/gdpr/av', requireAuth, authorizeContentOwner, async (req, res) => {
-  res.status(201).json(await gdprStore.av.create(req.body, req.user))
+  res.status(201).json(await gdprStore.av.create(noFileFields(req.body), req.user))
 })
 router.put('/gdpr/av/:id', requireAuth, authorizeContentOwner, async (req, res) => {
-  const item = await gdprStore.av.update(req.params.id, req.body)
+  const item = await gdprStore.av.update(req.params.id, noFileFields(req.body))
   if (!item) return res.status(404).json({ error: 'Not found' })
   res.json(item)
 })

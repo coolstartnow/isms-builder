@@ -163,7 +163,7 @@ function runMeasuresSuite(backend) {
       expect(r.status).toBe(200)
       const hit = r.body.results.find(x => x.type === 'Maßnahme')
       expect(hit).toBeTruthy()
-      expect(hit.url).toBe('#measures')
+      expect(hit.url).toMatch(/^#measures\?measureId=/)   // #72: Deep-Link auf die einzelne Maßnahme
     })
 
     test('Änderungen stehen im Audit-Log', async () => {

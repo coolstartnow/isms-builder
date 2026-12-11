@@ -48,6 +48,10 @@ const MESSAGES = [
   ['The hint contains characters that are not allowed.', 'Der Hinweis enthält nicht erlaubte Zeichen.', 'L’indice contient des caractères non autorisés.', 'De aanwijzing bevat niet-toegestane tekens.', 'A megjegyzés nem engedélyezett karaktereket tartalmaz.', 'Vihje sisaldab lubamatuid märke.'],
   ['The hint contains personal or technical data and is not sent.', 'Der Hinweis enthält personenbezogene oder technische Angaben und wird nicht gesendet.', 'L’indice contient des données personnelles ou techniques et n’est pas envoyé.', 'De aanwijzing bevat persoonlijke of technische gegevens en wordt niet verzonden.', 'A megjegyzés személyes vagy technikai adatokat tartalmaz, ezért nem kerül elküldésre.', 'Vihje sisaldab isiku- või tehnilisi andmeid ja seda ei saadeta.'],
   ['Set up two-factor authentication for your own account first; otherwise you would lock yourself out.', 'Richten Sie zuerst die Zwei-Faktor-Authentifizierung für Ihr eigenes Konto ein; sonst sperren Sie sich selbst aus.', 'Configurez d\'abord l\'authentification à deux facteurs pour votre propre compte ; sinon vous vous bloqueriez.', 'Stel eerst tweefactorauthenticatie in voor uw eigen account; anders sluit u uzelf buiten.', 'Először állítsa be a kétfaktoros hitelesítést a saját fiókjához; különben kizárná magát.', 'Seadistage esmalt oma konto kaheastmeline autentimine; muidu lukustaksite end välja.'],
+  ['A processing agreement is required for the upload.', 'Für den Upload ist ein AV-Vertrag nötig.', 'Un contrat de sous-traitance est nécessaire pour le téléversement.', 'Voor het uploaden is een verwerkersovereenkomst nodig.', 'A feltöltéshez adatfeldolgozási szerződés szükséges.', 'Üleslaadimiseks on vaja volitatud töötleja lepingut.'],
+  ['Invalid password', 'Ungültiges Passwort', 'Mot de passe invalide', 'Ongeldig wachtwoord', 'Érvénytelen jelszó', 'Kehtetu parool'],
+  ['Too many reports. Please wait a moment and try again.', 'Zu viele Meldungen. Bitte kurz warten und erneut versuchen.', 'Trop de signalements. Veuillez patienter un instant et réessayer.', 'Te veel meldingen. Wacht even en probeer het opnieuw.', 'Túl sok bejelentés. Kérjük, várjon egy kicsit, és próbálja újra.', 'Liiga palju teateid. Palun oota hetk ja proovi uuesti.'],
+  ['Demo data cannot be loaded in production mode.', 'Im Produktivbetrieb können keine Demodaten geladen werden.', 'Les données de démonstration ne peuvent pas être chargées en mode production.', 'Demogegevens kunnen in productiemodus niet worden geladen.', 'Éles üzemmódban nem tölthetők be bemutató adatok.', 'Tootmisrežiimis ei saa demoandmeid laadida.'],
   ['Invalid request.', 'Ungültige Anfrage.', 'Requête invalide.', 'Ongeldig verzoek.', 'Érvénytelen kérés.', 'Kehtetu päring.'],
   ['The CSV file could not be read.', 'Die CSV-Datei konnte nicht gelesen werden.', 'Le fichier CSV n’a pas pu être lu.', 'Het CSV-bestand kon niet worden gelezen.', 'A CSV-fájl nem olvasható.', 'CSV-faili ei õnnestunud lugeda.'],
   ['Only the data protection officer or an administrator may enter the DPO opinion.', 'Die Stellungnahme des DSB dürfen nur der DSB oder ein Administrator eintragen.', 'Seuls le délégué à la protection des données ou un administrateur peut saisir l’avis du DPD.', 'Alleen de functionaris voor gegevensbescherming of een beheerder mag het advies van de FG invoeren.', 'Az adatvédelmi tisztviselő véleményét csak az adatvédelmi tisztviselő vagy egy rendszergazda rögzítheti.', 'Andmekaitsespetsialisti arvamust võib sisestada ainult andmekaitsespetsialist või administraator.'],
@@ -297,7 +301,8 @@ const _translateLabel = makeTranslator(LABELS)
 
 /** Erste unterstützte Sprache aus dem Wert eines X-Lang-/Accept-Language-Headers. */
 function pickLang(value) {
-  const l = String(value || '').toLowerCase().slice(0, 2)
+  if (typeof value !== 'string') return null   // GHSA-gcfj: ?lang[toString]=1 u. ä. — nur Text
+  const l = value.toLowerCase().slice(0, 2)
   return SUPPORTED.includes(l) ? l : null
 }
 

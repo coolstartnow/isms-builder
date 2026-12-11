@@ -10,6 +10,12 @@
 [![Node.js](https://img.shields.io/badge/Node.js-18%2B-339933?logo=node.js&logoColor=white)](https://nodejs.org)
 [![Version](docs/badges/version.svg)](CHANGELOG.md)
 
+> [!IMPORTANT]
+> **1.84.1 is a security release, not a feature release.** It fixes two security issues (arbitrary file read in the privacy module for accounts with the content owner role; a server stall caused by passwords with invalid characters, without signing in) closes further weaknesses (no rate limit on the public incident report, demo data that could be loaded into a production system, expired supplier links that still accepted answers) and adds a safe update path (`update.sh`). There are **no new features** – they come with the next feature release. All installations of 1.84.0 and older should update. See [CHANGELOG](CHANGELOG.md) and [Updating](#updating).
+
+> [!CAUTION]
+> **How to update — protect your data.** Update **only** with the update script (`sudo bash scripts/update.sh --apply`, without Docker) or `docker compose pull && docker compose up -d` (Docker). **Never** extract a source ZIP ("Code → Download ZIP") or an older archive over an installation, and do **not** use `git pull` on installations made with `git clone`: the repository contains demo files in `data/` that overwrite your real data. The update script backs up data and settings first, checks the new version after the start and switches back automatically if anything fails. Coming from 1.84.0 or from `git clone`? Download `update.sh` from the release once — see [Updating](#updating).
+
 📖 **[Wiki](https://github.com/coolstartnow/isms-builder/wiki)** — Docker-Image-Nutzung &
 Umgebungsvariablen, Architektur & Module, FAQ, Mitwirken (DE/EN)
 
@@ -23,12 +29,14 @@ Umgebungsvariablen, Architektur & Module, FAQ, Mitwirken (DE/EN)
 ---
 
 > ## ⚠️ Security Warning: Fake repositories and copies distributing malware
-> ISMS Builder has **no packaged "releases", installers, or downloadable ZIP files** — the only
-> legitimate source is this repository, cloned or downloaded directly from GitHub as plain
-> source code. We are aware of at least one **malicious repository impersonating this project**
+> The only legitimate sources are **this repository**, its **[Releases page](https://github.com/coolstartnow/isms-builder/releases)**
+> (release archive `isms-builder-v<version>.tar.gz`, `update.sh` and `SHA256SUMS`, from 1.84.1 on with a GitHub build
+> provenance attestation) and the Docker image `ghcr.io/coolstartnow/isms-builder`. There are **no installers or `.exe`
+> files**. We are aware of at least one **malicious repository impersonating this project**
 > (fake README, fake "Download" button linking to a ZIP disguised as a screenshot, containing a
 > Windows malware loader — `.cmd` → `.exe` → Lua-DLL payload chain). **Do not download or run any
-> "isms_builder" ZIP/installer/exe from anywhere other than this repository.**
+> "isms_builder" ZIP/installer/exe from anywhere else**, and check release files with
+> `sha256sum -c SHA256SUMS` or `gh attestation verify <file> --repo coolstartnow/isms-builder`.
 > If you find a suspicious repo or site impersonating this project, please open an
 > [issue](https://github.com/coolstartnow/isms-builder/issues) or a
 > [discussion](https://github.com/coolstartnow/isms-builder/discussions) so we can flag it.
@@ -191,6 +199,8 @@ liability for unlicensed use of ISO-protected content.
 
 ## Quick Start
 
+To **try it out**. For a production server install from the release archive or use Docker, and update only as described in [Updating](#updating).
+
 ```bash
 git clone https://github.com/coolstartnow/isms-builder.git
 cd isms-builder
@@ -249,6 +259,31 @@ carla and dana are two separate people without administrator rights, so the DPIA
 - **Public demo (`DEMO_HOSTING`):** the passwords of all seven accounts listed above are kept at these public values; accounts that do not exist in that data set are skipped.
 - Switching to production (Admin → Maintenance → Demo reset) deletes all of them except `admin`. Change the admin password immediately after.
 
+
+## Updating
+
+Your data is never part of an update. Use exactly one of these ways:
+
+| Installation | Update |
+|---|---|
+| **Docker** | `docker compose pull && docker compose up -d` — the data lives in the mounted `./data` folder and is kept |
+| **Without Docker** (systemd) | `sudo bash <app>/scripts/update.sh` shows what would happen; `… --apply` updates |
+| **From `git clone`, a source ZIP, or 1.84.0 and older** | once with `update.sh` from the release (below); afterwards as "Without Docker" |
+
+What `update.sh --apply` does: **backs up** `data/`, `.env` and key files to `/var/backups/isms-builder/` (no backup, no update), extracts the new release **next to** the application, rejects archives that contain data, runs `npm ci`, takes over `.env` and the data, starts and **checks** service, version and number of records — and **switches back automatically** if a check fails. `--rollback` returns to the previous version, `--restore` restores only the data from the latest backup. Databases other than JSON (SQLite, MariaDB, PostgreSQL) must be backed up separately.
+
+First update from 1.84.0 or from `git clone` (the script is attached to every release from 1.84.1 on):
+
+```bash
+V=1.84.1
+curl -fLO https://github.com/coolstartnow/isms-builder/releases/download/v$V/isms-builder-v$V.tar.gz
+curl -fLO https://github.com/coolstartnow/isms-builder/releases/download/v$V/update.sh
+curl -fLO https://github.com/coolstartnow/isms-builder/releases/download/v$V/SHA256SUMS
+sha256sum -c --ignore-missing SHA256SUMS
+sudo bash update.sh --apply --file isms-builder-v$V.tar.gz
+```
+
+Do **not** use `git pull` or extract a source ZIP over an installation. If that happened, the server refuses to start ("START ABORTED … demo start files") and `sudo bash scripts/update.sh --restore` brings your data back. Details in six languages: [docs/module-update.en.md](docs/module-update.en.md) (also in the system handbook as "Updating (from 1.84.1)"). The complete operations guide (sizing, installation without Docker, hardening) comes with the next feature release.
 
 ## Docker
 

@@ -85,7 +85,7 @@ async function resetDemoPasswords(rbac = require('./rbacStore'), bcrypt = requir
     const username = rbac.getUsernameByEmail(email)
     const u = username && rbac.getUserByUsername(username)
     if (!u) continue
-    const ok = u.passwordHash && await bcrypt.compare(password, u.passwordHash)
+    const ok = u.passwordHash && require('./textSafe').isWellFormed(password) && await bcrypt.compare(password, u.passwordHash)
     const has2fa = !!(u.totpSecret && u.totpSecret.length) || u.totpVerified === true
     if (!ok || u.mustChangePassword === true) { await rbac.setPasswordHash(username, password); changed++ }
     if (has2fa) { rbac.setUserTotpSecret(username, null); if (ok) changed++ }
