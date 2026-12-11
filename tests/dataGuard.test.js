@@ -43,7 +43,12 @@ describe('Neuinstallation', () => {
 })
 
 describe('Startschutz: Demo-Daten über dem Produktivbetrieb', () => {
-  const demoUsers = () => execFileSync('git', ['show', 'v1.84.0:data/rbac_users.json'], { cwd: ROOT })
+  // Demo-Benutzerdatei aus 1.84.0 als feste Testdatei (nicht per git show: die CI checkt ohne Tags aus)
+  const demoUsers = () => fs.readFileSync(path.join(__dirname, 'fixtures', 'demo-rbac_users-1.84.0.json'))
+  test('Testdatei entspricht einer bekannten Demo-Startdatei', () => {
+    const sha = require('crypto').createHash('sha256').update(demoUsers()).digest('hex')
+    expect(require('../server/knownDemoData.json')['rbac_users.json']).toContain(sha)
+  })
   test('Produktivbetrieb + Demo-Benutzerdatei aus 1.84.0 → Start verweigert, Daten unverändert', () => {
     fs.writeFileSync(path.join(dir, '.production'), 'x')
     fs.writeFileSync(path.join(dir, 'rbac_users.json'), demoUsers())
