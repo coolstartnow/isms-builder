@@ -29,7 +29,11 @@ const sleep = ms => new Promise(r => setTimeout(r, ms))
       await page.evaluate(() => { document.getElementById('portEnabled').checked = true })
       await page.click('#portTest'); await sleep(800)
       out.testBeforeSave = await page.evaluate(() => document.getElementById('portMsg').textContent)
-      await page.click('#portSave'); await sleep(1500)
+      await page.click('#portSave')
+      // auf den Neuaufbau nach dem Speichern warten statt fester 1,5 s (unter Last zu kurz → Wackler in der CI); bleibt das Feld
+      // gefüllt, schlägt die Erwartung unten weiterhin fehl
+      await page.waitForFunction(() => { const f = document.getElementById('portApiKey'); return f && f.value === '' }, { timeout: 15000 }).catch(() => {})
+      await sleep(300)
       out.afterSave = await page.evaluate(() => ({ enabled: document.getElementById('portEnabled').checked, keyText: document.querySelector('#portalSetup details div div').parentElement.textContent.replace(/\s+/g, ' ').trim().slice(0, 60), keyFieldValue: document.getElementById('portApiKey').value, placeholder: document.getElementById('portApiKey').placeholder }))
       await page.click('#portTest'); await sleep(1000)
       out.test = await page.evaluate(() => document.getElementById('portMsg').textContent)

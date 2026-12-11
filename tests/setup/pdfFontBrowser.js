@@ -34,11 +34,12 @@ const sleep = ms => new Promise(r => setTimeout(r, ms))
       let status = null, type = null
       if (url) { const r = await fetch(url); status = r.status; type = r.headers.get('content-type') }
       const usesFont = getComputedStyle(w.document.body).fontFamily
+      // vor dem Schließen lesen: nach w.close() und den Abfragen ist das Fenster je nach Tempo schon weg (Wackler in der CI)
+      const refFont = getComputedStyle(w.document.getElementById('ref')).fontFamily
       w.close()
       const monoUrl = (/url\('([^']+mono[^']*)'\)/.exec(css) || [])[1]
       let monoStatus = null, monoType = null
       if (monoUrl) { const r = await fetch(monoUrl); monoStatus = r.status; monoType = r.headers.get('content-type') }
-      const refFont = getComputedStyle(w.document.getElementById('ref')).fontFamily
       return { hasFace: css.includes('@font-face'), usesFont, status, type, printOverridden: !!url, hasMono: css.includes('ISMS-PDF-Mono'), monoStatus, monoType, refFont }
     })
     out.printDefault = await printCss()
