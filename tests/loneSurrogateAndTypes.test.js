@@ -40,8 +40,13 @@ describe('Keine Blockade durch Passwörter mit einzelnem Surrogat', () => {
     }
   })
   test('PUT /me/password und Benutzerverwaltung: 400, schnell', async () => {
-    const a = await timed(() => request(app).put('/me/password').set('Cookie', admin).send({ currentPassword: '\ud800', newPassword: 'Neu-Pass-123!' }))
-    expect(a.ms).toBeLessThan(FAST_MS); expect([400, 401]).toContain(a.r.status)
+    // aktuelles Passwort ungültig: läuft absichtlich durch einen normalen Vergleich (Zeitgleichheit) – geprüft wird,
+    // dass andere Anfragen dabei nicht blockiert werden, nicht die eigene Dauer (unter Last > 1,5 s)
+    const pa = request(app).put('/me/password').set('Cookie', admin).send({ currentPassword: '\ud800', newPassword: 'Neu-Pass-123!' }).then(r => r)
+    await new Promise(r => setTimeout(r, 30))
+    const other = await timed(() => request(app).get('/auth/language-config'))
+    expect(other.r.status).toBe(200); expect(other.ms).toBeLessThan(500)
+    expect([400, 401]).toContain((await pa).status)
     const b = await timed(() => request(app).put('/me/password').set('Cookie', admin).send({ currentPassword: 'adminpass', newPassword: 'abcdefgh\udc00' }))
     expect(b.ms).toBeLessThan(FAST_MS); expect(b.r.status).toBe(400)
     const c = await timed(() => request(app).put('/admin/users/reader').set('Cookie', admin).send({ password: 'abcdefgh\udc00' }))
