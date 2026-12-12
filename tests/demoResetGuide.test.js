@@ -75,7 +75,7 @@ const CHROME = ['/usr/bin/google-chrome-stable', '/usr/bin/google-chrome', '/usr
   const { createTestDataDir, removeTestDataDir } = require('./setup/testEnv')
   const { loginAs } = require('./setup/authHelper')
   let dataDir, server, base, cookie
-  jest.setTimeout(150000)
+  jest.setTimeout(240000)   // Ablauf hat allein ~17 s Mindestlesezeit; unter Last in der CI knapp über 150 s
   beforeAll(async () => {
     dataDir = createTestDataDir()
     Object.assign(process.env, { DATA_DIR: dataDir, JWT_SECRET: 'jest-test-secret-demoresetguide-0123456789abcdef', NODE_ENV: 'test', STORAGE_BACKEND: 'json' })
@@ -89,7 +89,7 @@ const CHROME = ['/usr/bin/google-chrome-stable', '/usr/bin/google-chrome', '/usr
 
   test('Klick öffnet die Anleitung, ohne Bestätigung geschieht nichts, nach Lesen und Bestätigen genau ein Reset mit Header, blockiertes Pop-up verhindert den Reset', async () => {
     const out = await new Promise(resolve => {
-      execFile(process.execPath, [path.join(__dirname, 'setup', 'demoResetGuideBrowser.js'), CHROME, base, cookie], { encoding: 'utf8', timeout: 140000 }, (err, stdout, stderr) => {
+      execFile(process.execPath, [path.join(__dirname, 'setup', 'demoResetGuideBrowser.js'), CHROME, base, cookie], { encoding: 'utf8', timeout: 220000 }, (err, stdout, stderr) => {
         if (err && err.code === 3) return resolve(null)
         expect([err ? err.code : 0, stderr.slice(0, 400)]).toEqual([0, ''])
         resolve(JSON.parse(stdout.trim().split('\n').pop()))

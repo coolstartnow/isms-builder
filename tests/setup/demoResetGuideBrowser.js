@@ -58,7 +58,9 @@ const sleep = ms => new Promise(r => setTimeout(r, ms))
     await sleep(15000)
     await guide.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight)); await sleep(800)
     out.C.lateDisabled = await guide.evaluate(() => document.getElementById('ok').disabled)
-    await guide.click('#ok')
+    // Das Anleitungsfenster schließt sich beim Klick selbst (gewollt). Unter Last ist es weg, bevor Puppeteer den Klick bestätigt
+    // bekommt („Target closed“) – das ist hier Erfolg; ob der Klick wirkte, zeigt der Bestätigungsdialog unten.
+    await guide.click('#ok').catch(e => { if (!/Target closed|Session closed|detached/i.test(String(e && e.message))) throw e })
     // danach erscheint die Bestätigung als eigener Dialog (kein window.prompt): ohne Eingabe RESET kein Reset
     await page.waitForSelector('#demoResetConfirmInput', { timeout: 10000 })
     out.C.modalBackup = await page.evaluate(() => /isms-demo-export/.test(document.getElementById('demoResetConfirmModal').textContent))
