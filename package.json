@@ -33,7 +33,7 @@
   },
   "devDependencies": {
     "jest": "^30.5.2",
-    "puppeteer": "^25.9.0",
+    "puppeteer": "^25.19.0",
     "supertest": "^7.3.2"
   },
   "overrides": {
