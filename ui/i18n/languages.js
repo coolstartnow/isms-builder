@@ -27,6 +27,7 @@
     { code: 'nl', name: 'Nederlands', flag: '🇳🇱', locale: 'nl-NL', docSuffix: '.nl', aiName: 'Dutch',     browserPrefix: 'nl', demoLabel: 'Demogegevens in het Nederlands', msgIndex: 3, status: 'complete', listed: true },
     { code: 'hu', name: 'Magyar',     flag: '🇭🇺', locale: 'hu-HU', docSuffix: '.hu', aiName: 'Hungarian', browserPrefix: 'hu', demoLabel: 'Demóadatok magyarul', msgIndex: 4, status: 'complete', listed: true },
     { code: 'et', name: 'Eesti',      flag: '🇪🇪', locale: 'et-EE', docSuffix: '.et', aiName: 'Estonian',  browserPrefix: 'et', demoLabel: 'Demoandmed eesti keeles', msgIndex: 5, status: 'complete', listed: true  },
+    { code: 'sv', name: 'Svenska',    flag: '🇸🇪', locale: 'sv-SE', docSuffix: '.sv', aiName: 'Swedish',   browserPrefix: 'sv', demoLabel: 'Demodata på svenska',     msgIndex: 6, status: 'partial',  listed: false },
   ]
 
   const byCode = Object.fromEntries(LIST.map(l => [l.code, l]))
