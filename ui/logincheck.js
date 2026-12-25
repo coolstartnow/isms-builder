@@ -17,7 +17,6 @@ async function ensureLoginState() {
     localStorage.setItem('isms_current_role', data.role)
     localStorage.setItem('isms_current_functions', JSON.stringify(data.functions || []))
     if (data.domain) localStorage.setItem('isms_current_domain', data.domain)
-    adjustAdminNavVisibility(data.role)
     // Funktions-Badge in Topbar aktualisieren (falls bereits geladen)
     if (typeof renderFunctionBadges === 'function') renderFunctionBadges(data.functions || [])
     return true
@@ -25,12 +24,4 @@ async function ensureLoginState() {
     window.location.href = '/ui/login.html'
     return false
   }
-}
-
-function adjustAdminNavVisibility(role) {
-  const el = document.getElementById('adminNavLink')
-  if (!el) return
-  // Admins and domain admins (e.g., dept_head) can see the Admin Console
-  const allowed = (role === 'admin' || role === 'dept_head')
-  el.style.display = allowed ? '' : 'none'
 }

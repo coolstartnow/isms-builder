@@ -1141,6 +1141,10 @@ function loadSection(sectionId){
   document.querySelectorAll('#sectionNav .sidebar-nav-item').forEach(btn => {
     btn.classList.toggle('active', btn.dataset.section === sectionId)
   })
+  // Nur echte Module beenden die Dokumentansicht; 'policy' und null gehören zum Dokumentkontext.
+  if (SECTION_META.some(s => s.id === sectionId)) {
+    document.querySelectorAll('#typeList .sidebar-tree-parent').forEach(btn => btn.classList.remove('active'))
+  }
   renderSectionContent(sectionId)
 }
 
@@ -19567,7 +19571,8 @@ window.addEventListener('DOMContentLoaded', () => {
 // bfcache: Chrome hält Seiten im Arbeitsspeicher (Back/Forward Cache).
 // Beim Wiederherstellen aus dem bfcache läuft DOMContentLoaded NICHT erneut.
 // pageshow mit persisted:true feuert stattdessen — aber NUR dann neu rendern,
-// wenn noch kein Section-Container existiert (d.h. Seite wirklich veraltet).
+// wenn noch kein Section-Container existiert und currentSection ein echtes Modul ist.
+// Dokumentkontexte (null/policy) behalten ihr geöffnetes Dokument unverändert.
 // Andernfalls würde Chrome während eines laufenden async-Renders removeAllDynamicPanels()
 // auslösen und den halbfertigen Container entfernen (Chrome bfcache-Bug).
 window.addEventListener('pageshow', (e) => {
@@ -19576,8 +19581,8 @@ window.addEventListener('pageshow', (e) => {
     'dashboardContainer','soaContainer','measuresContainer','guidanceContainer','riskContainer',
     'calendarContainer','adminPanelContainer','settingsPanelContainer','reportsContainer',
     'gdprContainer','trainingContainer','incidentContainer','legalContainer',
-    'goalsContainer','assetsContainer','governanceContainer','bcmContainer','suppliersContainer','policyAcksContainer','auditsContainer'
+    'goalsContainer','assetsContainer','governanceContainer','nis2Container','bcmContainer','suppliersContainer','policyAcksContainer','auditsContainer'
   ]
   const alreadyRendered = containerIds.some(id => !!document.getElementById(id))
-  if (!alreadyRendered) loadSection(currentSection)
+  if (!alreadyRendered && SECTION_META.some(s => s.id === currentSection)) loadSection(currentSection)
 })
