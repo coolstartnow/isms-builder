@@ -184,10 +184,14 @@ describe('Mobile-Sync: Push', () => {
 
 describe('Mobile-Sync: Body wird erst nach der Schlüsselprüfung gelesen (Härtung 1.84.0-beta.17)', () => {
   const raw = (url, body, token) => { const r = request(app).post(url).set('Content-Type', 'application/json'); if (token) r.set('Authorization', `Bearer ${token}`); return r.send(body) }
+  const incompleteLargePush = () => request(app).post('/sync/push')
+    .set('Content-Type', 'application/json')
+    .set('Content-Length', String(3 * 1024 * 1024))
+    .send('{"x":"')   // absichtlich unvollständig: 401 muss kommen, bevor der Rest gelesen wird
 
   test('Push ohne/mit falschem Schlüssel: 401 vor dem Lesen — auch bei ungültigem JSON und bei großem Body', async () => {
     expect((await raw('/sync/push', '{kaputt')).status).toBe(401)                               // früher 400 (Parser lief vor der Prüfung)
-    expect((await raw('/sync/push', JSON.stringify({ x: 'a'.repeat(3 * 1024 * 1024) }))).status).toBe(401)   // früher: 3 MB vollständig geparst
+    expect((await incompleteLargePush()).status).toBe(401)   // früher: 3 MB vollständig geparst; vollständiger Upload kann hier EPIPE auslösen
     expect((await raw('/sync/push', '{kaputt', 'ISMS-AAAA-AAAA-AAAA-AAAA-AAAA-AAAA-AAAA-AAAA')).status).toBe(401)
   })
 

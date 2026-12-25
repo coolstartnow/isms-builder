@@ -178,6 +178,15 @@ router.put('/admin/users/:username', requireAuth, authorize('admin'), async (req
   res.json(updated)
 })
 
+router.delete('/admin/users/:username/oidc', requireAuth, authorize('admin'), async (req, res) => {
+  const { username } = req.params
+  const rbac = require('../rbacStore')
+  if (!rbac.getUserByUsername(username)) return res.status(404).json({ error: 'Not found' })
+  if (!rbac.clearOidcIdentities(username)) return res.status(404).json({ error: 'Not found' })
+  await auditStore.append({ user: req.user, action: 'update', resource: 'user', resourceId: username, detail: 'OIDC-Verknüpfungen entfernt' })
+  res.json({ ok: true })
+})
+
 router.delete('/admin/users/:username', requireAuth, authorize('admin'), async (req, res) => {
   const { username } = req.params
   if (username === req.user) return res.status(400).json({ error: 'Eigenen Account nicht löschbar' })
@@ -281,12 +290,17 @@ router.get('/admin/security', requireAuth, authorize('admin'), async (req, res) 
 })
 router.put('/admin/security', requireAuth, authorize('admin'), async (req, res) => {
   const { require2FA } = req.body || {}
-  // Schutz vor Selbst-Aussperrung: Die Pflicht lässt sich nur einschalten, wenn der handelnde Administrator selbst eine eingerichtete 2FA hat
-  // (sonst kann sich bei der nächsten Anmeldung niemand mehr einloggen, der Notweg ist die Kommandozeile: scripts/emergency-2fa.js). Ausschalten geht immer.
-  if (require2FA === true && !twoFactorPolicy.has2FA(require('../rbacStore').getUserByUsername(req.user))) {
+  if (typeof require2FA !== 'boolean') {
+    return res.status(400).json({ error: 'require2FA must be a boolean', code: 'INVALID_REQUIRE_2FA' })
+  }
+  // Schutz vor Selbst-Aussperrung: Einschalten erfordert eine eingerichtete lokale 2FA oder eine in dieser Session verifizierte Provider-MFA.
+  // Bei OIDC zählt ausschließlich die Provider-MFA dieser Session; ein lokal hinterlegtes Secret ist kein Session-Nachweis.
+  // Ohne den passenden Nachweis wäre der Administrator bei der nächsten Anmeldung ausgesperrt (Notweg: scripts/emergency-2fa.js). Ausschalten geht immer.
+  const hasLocal2FA = req.authSource !== 'oidc' && twoFactorPolicy.has2FA(require('../rbacStore').getUserByUsername(req.user))
+  if (require2FA === true && !req.mfaVerified && !hasLocal2FA) {
     return res.status(409).json({ error: 'Set up two-factor authentication for your own account first; otherwise you would lock yourself out.', code: 'ENFORCE_2FA_SELF', usersWithout2FA: twoFactorPolicy.summary().without2FA.length })
   }
-  const updated = await orgSettingsStore.update({ require2FA: !!require2FA })
+  const updated = await orgSettingsStore.update({ require2FA })
   await auditStore.append({ user: req.user, action: 'settings', resource: 'security', detail: `2FA-Pflicht: ${updated.require2FA ? 'aktiviert' : 'deaktiviert'}` })
   res.json({ require2FA: updated.require2FA, usersWithout2FA: twoFactorPolicy.summary().without2FA.length })
 })
@@ -539,6 +553,7 @@ router.post('/admin/demo-reset', requireAuth, authorize('admin'), async (req, re
     // Übergabe: Das Anfangspasswort gilt nur für die erste Anmeldung und muss sofort geändert werden (mustChange); danach ist es gesperrt.
     await rbac.setPasswordHash('admin', 'adminpass', { mustChange: true })
     rbac.setUserTotpSecret('admin', null)
+    rbac.clearOidcIdentities('admin')
     productionState.markProduction()   // dauerhafte Markierung „Produktivbetrieb“ (Seed-Passwörter gelten nie wieder)
 
     // Demo-Logo entfernen; der Hinweis „Firmenlogo setzen“ bleibt aktiv, bis ein eigenes Logo hochgeladen ist

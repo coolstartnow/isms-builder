@@ -43,7 +43,7 @@ app.use((req, res, next) => {
   res.setHeader('X-Frame-Options', 'SAMEORIGIN')
   res.setHeader('Referrer-Policy', 'same-origin')
   if (req.secure) res.setHeader('Strict-Transport-Security', 'max-age=31536000')   // nur über HTTPS (direkt oder hinter Proxy mit TRUST_PROXY)
-  if (req.path === '/login' || req.path === '/logout' || req.path === '/whoami') res.setHeader('Cache-Control', 'no-store')
+  if (req.path === '/login' || req.path === '/logout' || req.path === '/whoami' || req.path.startsWith('/auth/oidc/')) res.setHeader('Cache-Control', 'no-store')
   next()
 })
 
@@ -171,6 +171,7 @@ if (require('./demoHosting').enabled() || process.env.HEALTH_CHECK === 'true') {
 }
 
 // ── Mount routers ──
+app.use(require('./routes/oidc'))
 app.use(require('./routes/auth'))
 app.use(require('./routes/templates'))
 app.use(require('./routes/soa'))

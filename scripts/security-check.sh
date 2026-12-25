@@ -33,11 +33,9 @@ NODE_VERSION=$(node --version 2>/dev/null | sed 's/v//')
 NODE_MAJOR=$(echo "$NODE_VERSION" | cut -d. -f1)
 info "Installiert: v${NODE_VERSION}"
 
-# LTS-Versionen: 18 (Wartung bis Apr 2025), 20 (aktiv bis Apr 2026), 22 (aktiv bis Apr 2027)
-if   [[ "$NODE_MAJOR" -ge 22 ]]; then ok "Node.js $NODE_MAJOR — aktuell (LTS Active)"
-elif [[ "$NODE_MAJOR" -eq 20 ]]; then ok "Node.js $NODE_MAJOR — LTS Active (Update auf 22 empfohlen)"
-elif [[ "$NODE_MAJOR" -eq 18 ]]; then warn "Node.js $NODE_MAJOR — LTS Maintenance (Ende Apr 2025 — bitte auf 20 oder 22 aktualisieren)"
-else fail "Node.js $NODE_MAJOR — veraltet oder unbekannte Version (bitte auf 20 LTS oder 22 LTS aktualisieren)"
+# Unterstützte Runtime: Node.js 26 LTS (geplant bis Apr 2029)
+if [[ "$NODE_MAJOR" -eq 26 ]]; then ok "Node.js $NODE_MAJOR — aktive LTS"
+else fail "Node.js ${NODE_VERSION:-unbekannt} — Node.js 26 LTS ist erforderlich"
 fi
 
 # ── 2) npm-Audit ──────────────────────────────────────────────────────────────

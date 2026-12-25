@@ -43,8 +43,12 @@ describe('Demo-Reset und Demo-Import: Speicher werden im Prozess neu geladen', (
     expect((await request(app).post('/risks').set('Cookie', admin).send({ title: 'Reset-Risiko', probability: 2, impact: 2 })).status).toBe(201)
     expect((await list(admin, '/templates')).body.length).toBe(2)
 
+    const rbac = require('../server/rbacStore')
+    rbac.linkOidcIdentity('admin', 'https://id.example.com', 'admin-subject')
+    admin = await loginAs(app, 'admin')
     const reset = await request(app).post('/admin/demo-reset').set('Cookie', admin).set('X-Guide-Read', '1').send()
     expect(reset.status).toBe(200)
+    expect(rbac.getUserByOidcIdentity('https://id.example.com', 'admin-subject')).toBeNull()
     expect(reset.headers['x-restart-required']).toBeUndefined()
     expect(reset.headers['x-env-switched']).toBeUndefined()
     const bundle = reset.body

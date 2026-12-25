@@ -10,7 +10,7 @@ const SECRETS = [
   ['smtpSettings', 'pass', 'passSet', 'clearPass'],
   ['webdavSettings', 'appPassword', 'appPasswordSet', 'clearAppPassword'],
 ]
-const USER_SECRET_FIELDS = ['passwordHash', 'totpSecret']
+const USER_SECRET_FIELDS = ['passwordHash', 'totpSecret', 'oidcIdentities']
 // Flache Geheimnisse (direkt in den Einstellungen, keine Gruppe): [Feld, Kennzeichen „gesetzt“]. Der API-Schlüssel der KI-Anbindung
 // wird ausschließlich über PUT /admin/ai-settings gesetzt (dort geprüft); über PUT /admin/org-settings ist er nicht schreibbar.
 const FLAT_SECRETS = [

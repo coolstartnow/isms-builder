@@ -33,6 +33,7 @@ const withoutDemo = async fn => { delete process.env.DEMO_HOSTING; try { return 
 const BLOCKED_RAW = [
   ['post', '/admin/users', { username: 'x1', email: 'x1@t.local', role: 'reader', password: 'abcd1234' }],
   ['put', '/admin/users/reader', { role: 'admin' }], ['delete', '/admin/users/reader'],
+  ['delete', '/admin/users/reader/oidc'],
   ['put', '/me/password', { currentPassword: 'adminpass', newPassword: 'neues-pw-1234' }],
   ['get', '/2fa/setup'], ['post', '/2fa/verify', { token: '123456' }], ['delete', '/2fa'],
   ['put', '/admin/security', { require2FA: true }], ['put', '/admin/role-settings', {}], ['put', '/admin/ai-settings', {}],
@@ -150,11 +151,13 @@ describe('Betriebsart: Sitzungen, Produktivzustand, Passwörter', () => {
     await rbac.updateUser('reader', { email: 'bob@hr.example' })
     await rbac.setPasswordHash('reader', 'ganz-anderes-passwort-9')
     rbac.setUserTotpSecret('reader', 'JBSWY3DPEHPK3PXP')
+    rbac.linkOidcIdentity('reader', 'https://id.example.com', 'reader-subject')
     const sess = await request(app).post('/login').send({ username: 'reader', password: 'ganz-anderes-passwort-9', totp: '123456' })
     const n = await demo.resetDemoPasswords()
     expect(n).toBeGreaterThanOrEqual(1)
     expect((await request(app).post('/login').send({ username: 'reader', password: 'bobpass' })).status).toBe(200)
     expect(rbac.getUserByUsername('reader').totpSecret || '').toBe('')
+    expect(rbac.getUserByOidcIdentity('https://id.example.com', 'reader-subject')).toBeNull()
     expect((await call('get', '/whoami', c)).status).toBe(200)   // fremdes Konto unberührt
     await rbac.updateUser('reader', { email: old })
     expect(sess).toBeTruthy()

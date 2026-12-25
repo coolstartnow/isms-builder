@@ -19,10 +19,14 @@ describe('Notweg bei 2FA-Aussperrung', () => {
   test.each(LANG)('Verwaltungsanleitung admin-console%s.md verweist auf den Notweg', suf => {
     expect(read(`docs/admin-console${suf}.md`)).toMatch(/emergency-2fa\.js disable-policy/)
   })
-  test('Route: Einschalten wird ohne eigene 2FA mit 409 abgelehnt; Ausschalten bleibt immer möglich', () => {
+  test('Route: Einschalten setzt lokale 2FA oder eine verifizierte MFA-Session voraus; Ausschalten bleibt immer möglich', () => {
     const src = read('server/routes/admin.js'), i = src.indexOf("router.put('/admin/security'"), block = src.slice(i, src.indexOf('\n})', i))
-    expect(block).toMatch(/require2FA === true && !twoFactorPolicy\.has2FA\(/); expect(block).toMatch(/409/); expect(block).toMatch(/ENFORCE_2FA_SELF/)
+    expect(block).toMatch(/typeof require2FA !== 'boolean'/); expect(block).toMatch(/INVALID_REQUIRE_2FA/)
+    expect(block).toMatch(/const hasLocal2FA = req\.authSource !== 'oidc' && twoFactorPolicy\.has2FA\(/)
+    expect(block).toMatch(/require2FA === true && !req\.mfaVerified && !hasLocal2FA/); expect(block).toMatch(/409/); expect(block).toMatch(/ENFORCE_2FA_SELF/)
+    expect(block.indexOf("typeof require2FA !== 'boolean'")).toBeLessThan(block.indexOf('require2FA === true'))
     expect(block.indexOf('ENFORCE_2FA_SELF')).toBeLessThan(block.indexOf('orgSettingsStore.update'))
+    expect(block).toMatch(/orgSettingsStore\.update\(\{ require2FA \}\)/)
   })
   test('Serverstart warnt (Pflicht an, kein Administrator mit 2FA)', () => {
     expect(read('server/index.js')).toMatch(/twoFactorPolicy'\)\.warnAtStart\(\)/)

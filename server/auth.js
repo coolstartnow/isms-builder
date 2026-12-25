@@ -6,6 +6,7 @@
 require('dotenv').config({ path: require('path').join(__dirname, '../.env') })
 const jwt = require('jsonwebtoken')
 const sessions = require('./sessionStore')   // oben laden: dieselbe Instanz für alle Aufrufer (auch nach jest.resetModules in Tests)
+const { readCookie } = require('./cookie')
 
 const JWT_SECRET = process.env.JWT_SECRET
 const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || '8h'
@@ -53,14 +54,13 @@ function getSessionFromReq(req) {
   if (DEV_HEADER_AUTH && req.headers['x-user-name'] && req.headers['x-user-role']) {
     const role = normalizeRole(req.headers['x-user-role'])
     const domain = req.headers['x-user-domain'] || 'Global'
-    return { username: req.headers['x-user-name'], role, domain, roleRank: ROLE_RANK[role] || 0, functions: [] }
+    return { username: req.headers['x-user-name'], role, domain, roleRank: ROLE_RANK[role] || 0, functions: [], authSource: 'dev', mfaVerified: false }
   }
 
   // JWT aus Cookie
-  const cookie = req.headers['cookie'] || ''
-  const match = cookie.match(/sm_session=([^;]+)(;|$)/)
-  if (match) {
-    const payload = verifyToken(match[1])
+  const token = readCookie(req, 'sm_session')
+  if (token) {
+    const payload = verifyToken(token)
     // Nur Tokens mit eingetragener Sitzung gelten (abgemeldet/gesperrt/ohne Kennung = ungültig)
     if (payload && sessions.isActive(payload.jti, payload.username)) {
       const role = normalizeRole(payload.role)
@@ -69,7 +69,9 @@ function getSessionFromReq(req) {
         role,
         domain: payload.domain || 'Global',
         roleRank: ROLE_RANK[role] || 0,
-        functions: Array.isArray(payload.functions) ? payload.functions : []
+        functions: Array.isArray(payload.functions) ? payload.functions : [],
+        authSource: payload.authSource === 'oidc' ? 'oidc' : 'local',
+        mfaVerified: payload.mfaVerified === true
       }
       Object.defineProperty(sess, 'jti', { value: payload.jti, enumerable: false })   // nicht in /whoami & Co. ausgeben
       return sess
@@ -86,7 +88,7 @@ const PASSWORD_CHANGE_ALLOWED = (req) => (req.method === 'PUT' && req.path === '
 function requireAuth(req, res, next) {
   const sess = getSessionFromReq(req)
   if (!sess) return res.status(401).json({ error: 'Not authenticated' })
-  if (require('./rbacStore').isPasswordChangeRequired(sess.username) && !PASSWORD_CHANGE_ALLOWED(req)) {
+  if (sess.authSource !== 'oidc' && require('./rbacStore').isPasswordChangeRequired(sess.username) && !PASSWORD_CHANGE_ALLOWED(req)) {
     return res.status(403).json({ error: 'Password change required', code: 'PASSWORD_CHANGE_REQUIRED' })
   }
   req.user = sess.username
@@ -94,6 +96,8 @@ function requireAuth(req, res, next) {
   req.domain = sess.domain
   req.roleRank = sess.roleRank
   req.functions = sess.functions || []
+  req.authSource = sess.authSource
+  req.mfaVerified = sess.mfaVerified === true
   req.jti = sess.jti
   next()
 }

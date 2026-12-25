@@ -1,5 +1,5 @@
 // © 2026 Claude Hecker — ISMS Builder V 1.29 — AGPL-3.0
-// Simple JSON-file based store for per-user section permissions (RBAC admin)
+// Simple JSON-file based store for local users, RBAC and per-user section metadata
 const fs = require('fs')
 const path = require('path')
 const bcrypt = require('bcryptjs')
@@ -148,7 +148,8 @@ function getAllUsers() {
     domain: u.domain,
     role: u.role,
     functions: u.functions || [],
-    mustChangePassword: u.mustChangePassword === true
+    mustChangePassword: u.mustChangePassword === true,
+    oidcLinked: identitiesOf(u).length > 0
   }))
 }
 
@@ -156,12 +157,35 @@ function getUserByUsername(username) {
   return USERS[username] || null
 }
 
+function normalizedEmail(email) {
+  return String(email || '').trim().toLowerCase()
+}
+
+function getUsernamesByEmail(email) {
+  const normalized = normalizedEmail(email)
+  if (!normalized) return []
+  return Object.values(USERS)
+    .filter(u => normalizedEmail(u.email) === normalized)
+    .map(u => u.username)
+}
+
 function getUsernameByEmail(email) {
-  if (!email) return null
-  const found = Object.values(USERS).find(
-    u => (u.email || '').toLowerCase() === String(email).toLowerCase()
-  )
-  return found ? found.username : null
+  const usernames = getUsernamesByEmail(email)
+  if (usernames.length > 1) {
+    const error = new Error('Multiple local users have the same email')
+    error.status = 409
+    throw error
+  }
+  return usernames[0] || null
+}
+
+function assertEmailAvailable(email, exceptUsername) {
+  const matches = getUsernamesByEmail(email).filter(username => username !== exceptUsername)
+  if (matches.length) {
+    const error = new Error('Email already exists')
+    error.status = 400
+    throw error
+  }
 }
 
 // Secret speichern (unverified) — wird von 2faSetup.js aufgerufen
@@ -184,6 +208,7 @@ function confirmTotpVerified(username) {
 
 async function createUser({ username, email, domain, role, functions, password, mustChangePassword }) {
   if (USERS[username]) throw new Error('User already exists')
+  assertEmailAvailable(email, username)
   const passwordHash = await bcrypt.hash(require('./textSafe').assertPassword(password || 'changeme'), BCRYPT_ROUNDS)
   USERS[username] = {
     username, email: email || '', domain: domain || 'Global',
@@ -198,6 +223,7 @@ async function createUser({ username, email, domain, role, functions, password, 
 async function updateUser(username, { email, domain, role, functions, password, mustChangePassword }, { keepJti } = {}) {
   const u = USERS[username]
   if (!u) return null
+  if (email !== undefined) assertEmailAvailable(email, username)
   const before = { role: u.role, domain: u.domain, functions: JSON.stringify(u.functions || []) }
   if (email     !== undefined) u.email     = email
   if (domain    !== undefined) u.domain    = domain
@@ -213,6 +239,77 @@ async function updateUser(username, { email, domain, role, functions, password, 
   }
   saveUsers(USERS)
   return getAllUsers().find(uu => uu.username === username)
+}
+
+function identitiesOf(user) {
+  const identities = user.oidcIdentities === undefined ? [] : user.oidcIdentities
+  if (!Array.isArray(identities)) throw new Error('Invalid OIDC identity data')
+  const seen = new Set()
+  for (const identity of identities) {
+    if (!identity || typeof identity !== 'object' || typeof identity.issuer !== 'string' || !identity.issuer ||
+        typeof identity.sub !== 'string' || !identity.sub) throw new Error('Invalid OIDC identity data')
+    const key = JSON.stringify([identity.issuer, identity.sub])
+    if (seen.has(key)) throw new Error('Duplicate OIDC identity data')
+    seen.add(key)
+  }
+  return identities
+}
+
+function getUserByOidcIdentity(issuer, sub) {
+  if (typeof issuer !== 'string' || !issuer || typeof sub !== 'string' || !sub) throw new Error('Invalid OIDC identity')
+  const matches = Object.values(USERS).filter(user =>
+    identitiesOf(user).some(identity => identity.issuer === issuer && identity.sub === sub))
+  if (matches.length > 1) throw new Error('OIDC identity is linked to multiple users')
+  return matches[0] || null
+}
+
+function linkOidcIdentity(username, issuer, sub) {
+  const user = USERS[username]
+  if (!user) return null
+  const existing = getUserByOidcIdentity(issuer, sub)
+  if (existing && existing.username !== username) throw new Error('OIDC identity is already linked to another user')
+  const identities = identitiesOf(user)
+  if (identities.some(identity => identity.issuer === issuer && identity.sub !== sub)) {
+    throw new Error('User is already linked to another OIDC identity for this issuer')
+  }
+  if (identities.some(identity => identity.issuer === issuer && identity.sub === sub)) return user
+  user.oidcIdentities = [...identities, { issuer, sub, linkedAt: new Date().toISOString() }]
+  saveUsers(USERS)
+  sessionStore.revokeUser(username)
+  return user
+}
+
+function clearOidcIdentities(username) {
+  const user = USERS[username]
+  if (!user) return false
+  const hadIdentities = identitiesOf(user).length > 0
+  if (hadIdentities) {
+    delete user.oidcIdentities
+    saveUsers(USERS)
+    sessionStore.revokeUser(username)
+  }
+  return hadIdentities
+}
+
+function applyOidcAuthorization(username, authorization) {
+  const user = USERS[username]
+  if (!user) return null
+  if (!authorization || typeof authorization.role !== 'string' || typeof authorization.domain !== 'string' ||
+      !Array.isArray(authorization.functions)) {
+    throw new Error('Complete OIDC role, domain and functions are required')
+  }
+  const next = {
+    role: authorization.role,
+    domain: authorization.domain,
+    functions: [...authorization.functions],
+  }
+  const changed = next.role !== user.role || next.domain !== user.domain ||
+    JSON.stringify(next.functions) !== JSON.stringify(user.functions || [])
+  if (!changed) return user
+  Object.assign(user, next)
+  saveUsers(USERS)
+  sessionStore.revokeUser(username)
+  return user
 }
 
 // Alle Benutzer mit einer bestimmten Funktion finden
@@ -240,10 +337,15 @@ module.exports = {
   getAllUsers,
   getUserByUsername,
   getUsernameByEmail,
+  getUsernamesByEmail,
+  getUserByOidcIdentity,
   getUsersByFunction,
   setUserTotpSecret,
   confirmTotpVerified,
   createUser,
   updateUser,
+  linkOidcIdentity,
+  clearOidcIdentities,
+  applyOidcAuthorization,
   deleteUser
 }

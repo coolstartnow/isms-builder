@@ -106,6 +106,9 @@ EXEC="$(systemctl show -p ExecStart --value "$SERVICE" | sed -n 's/.*path=\([^ ;
 [ -n "$SUSER" ] || die "Der Dienst hat keinen eigenen Benutzer (User=). Bitte im systemd-Dienst ein eigenes Dienstkonto eintragen (z. B. User=isms) und den Dienst neu laden."
 NODE="$EXEC"; [[ "$(basename "${NODE:-x}")" == node* ]] || NODE="$(command -v node || true)"
 [ -x "$NODE" ] || die "Node.js nicht gefunden."
+NODE_VERSION=$("$NODE" -v)
+NODE_MAJOR=${NODE_VERSION#v}; NODE_MAJOR=${NODE_MAJOR%%.*}
+[ "$NODE_MAJOR" = "26" ] || die "Node.js 26 LTS ist erforderlich (gefunden: $NODE_VERSION). Bitte vor dem Update auf Node.js 26 aktualisieren."
 NPM="$(dirname "$NODE")/npm"; [ -x "$NPM" ] || NPM="$(command -v npm || true)"; [ -x "$NPM" ] || die "npm nicht gefunden."
 ENVF="$APP/.env"; [ -f "$ENVF" ] || die "$ENVF fehlt."
 DATA="$(envval "$ENVF" DATA_DIR)"; DATA="${DATA:-$APP/data}"; [[ "$DATA" = /* ]] || DATA="$APP/$DATA"

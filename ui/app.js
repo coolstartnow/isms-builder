@@ -695,7 +695,8 @@ async function init() {
     const whoRes = await fetch('/whoami', { headers: apiHeaders() })
     if (whoRes.ok) {
       const who = await whoRes.json()
-      if (!who.has2FA) _show2FAHint(true)
+      const mfaVerified = who.authSource === 'oidc' ? who.mfaVerified === true : (who.mfaVerified === true || who.has2FA)
+      if (!mfaVerified) _show2FAHint(true)
       // Funktionen aus Server-Response aktualisieren (evtl. seit Login geändert)
       const fns = who.functions || []
       localStorage.setItem('isms_current_functions', JSON.stringify(fns))

@@ -2,11 +2,14 @@
   "name": "isms-build",
   "version": "1.84.1",
   "description": "ISMS Template Builder – Build Mode",
+  "engines": {
+    "node": "26.x"
+  },
   "scripts": {
     "start": "node server/index.js",
-    "test": "jest --runInBand --forceExit",
-    "test:watch": "jest --watch --runInBand",
-    "test:coverage": "jest --runInBand --coverage",
+    "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js --runInBand --forceExit",
+    "test:watch": "node --experimental-vm-modules node_modules/jest/bin/jest.js --watch --runInBand",
+    "test:coverage": "node --experimental-vm-modules node_modules/jest/bin/jest.js --runInBand --coverage",
     "security:check": "bash scripts/security-check.sh",
     "security:audit": "npm audit --audit-level=high",
     "security:outdated": "npm outdated",
@@ -18,6 +21,7 @@
     "better-sqlite3": "^12.10.0",
     "dotenv": "^16.4.5",
     "express": "^4.22.2",
+    "jose": "^6.3.1",
     "jsonwebtoken": "^9.0.2",
     "knex": "^3.2.9",
     "multer": "^2.5.0",
@@ -29,7 +33,7 @@
     "xml2js": "^0.6.2"
   },
   "optionalDependencies": {
-    "mysql2": "^3.22.3"
+    "mysql2": "^3.27.0"
   },
   "devDependencies": {
     "jest": "^30.5.2",
