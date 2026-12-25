@@ -38,6 +38,7 @@ const RULES = [
   [['DELETE'], /^\/admin\/audit-log$/, 'block'],
   [['POST'], /^\/admin\/users$/, 'block'],
   [['PUT', 'DELETE'], /^\/admin\/users\/[^/]+$/, 'block'],
+  [['DELETE'], /^\/admin\/users\/[^/]+\/oidc$/, 'block'],
   [['PUT'], /^\/me\/password$/, 'block'],
   [ANY, /^\/2fa(\/.*)?$/, 'block'],
   [['PUT'], /^\/admin\/(security|role-settings|ai-settings)$/, 'block'],
@@ -89,6 +90,7 @@ async function resetDemoPasswords(rbac = require('./rbacStore'), bcrypt = requir
     const has2fa = !!(u.totpSecret && u.totpSecret.length) || u.totpVerified === true
     if (!ok || u.mustChangePassword === true) { await rbac.setPasswordHash(username, password); changed++ }
     if (has2fa) { rbac.setUserTotpSecret(username, null); if (ok) changed++ }
+    if (rbac.clearOidcIdentities(username)) changed++
   }
   return changed
 }

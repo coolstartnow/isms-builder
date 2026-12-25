@@ -386,6 +386,10 @@
       <i class="ph ph-sign-in"></i> <span data-i18n="loginBtn">Anmelden</span>
     </button>
 
+    <a class="btn-login" id="oidcLoginBtn" href="/auth/oidc/start" style="display:none; margin-top:10px; text-decoration:none;">
+      <i class="ph ph-sign-in"></i> <span data-i18n="loginOidc">Mit Single Sign-On anmelden</span>
+    </a>
+
     <div id="error-msg" style="display:none;">
       <i class="ph ph-warning-circle"></i>
       <span id="error-text"></span>
@@ -605,6 +609,13 @@
       buildLangUi()
       applyLoginLang()
       applyLanguageConfig()
+      fetch('/auth/oidc/config').then(r => r.ok ? r.json() : null).then(cfg => {
+        const btn = document.getElementById('oidcLoginBtn')
+        if (cfg && cfg.enabled && btn) btn.style.display = 'flex'
+      }).catch(() => {})
+      const params = new URLSearchParams(window.location.search)
+      if (params.get('oidc_error')) showError(t('lg_oidcFailed'))
+      if (params.get('demo_lang') && typeof openDemoLangOverlay === 'function') openDemoLangOverlay()
       fetch('/api/version').then(r => r.ok ? r.json() : null).then(d => {
         const el = document.getElementById('loginVersion')
         if (el && d?.version) el.textContent = `V ${d.version} · `

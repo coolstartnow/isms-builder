@@ -30,6 +30,10 @@ session per account (a new sign-in ends the previous one); logout, password chan
 account deletion remove sessions. File mode 0600; expired entries are pruned. Marker file `data/.production`: the instance is in
 production use (set by the demo reset); demo passwords are rejected from then on.
 
+The local JWT carries the authorization snapshot plus `authSource` (`local`, `oidc` or `dev`) and the session-specific `mfaVerified` flag.
+For OIDC, `mfaVerified` is true only when the configured provider MFA checks passed. Provider ID and access tokens are not persisted and
+never become `sm_session`; only the local JWT and its server-side `jti` session are used.
+
 ## Users (`data/rbac_users.json`)
 
 ```json
@@ -42,10 +46,20 @@ production use (set by the demo reset); demo passwords are rejected from then on
     "passwordHash": "$2a$10$...",
     "totpSecret": "",
     "totpVerified": false,
-    "sections": []
+    "sections": [],
+    "oidcIdentities": [
+      { "issuer": "https://id.example.com", "sub": "stable-subject", "linkedAt": "2026-12-25T12:00:00Z" }
+    ]
   }
 }
 ```
+
+**OIDC identities:** `oidcIdentities` is optional and links a local user to stable provider identities by `(issuer, sub)`.
+Initial linking requires a unique local email with `email_verified=true`; email is not the permanent identity key. On every OIDC
+sign-in, the first matching mapping rule completely replaces role, domain and functions; partial rules and privilege inheritance
+are not allowed. The local `sections` field is not mapped and remains unchanged; it is currently profile/administration metadata,
+not a server-side enforced access restriction. Identity links are removed from data exports. Linking, unlinking, authorization
+changes, mapping removal, admin reset and demo password maintenance revoke affected existing sessions.
 
 **Roles & Ranks:**
 

@@ -2,7 +2,7 @@
 'use strict'
 // GHSA-gcfj (1.84.1): bcryptjs 2.4.3 rechnet bei einem einzelnen (ungepaarten) Surrogat im Passwort rund 4 s synchron
 // und blockiert dabei den ganzen Server. Solche Texte kommen nicht in die Nähe von bcrypt.
-// Eigene Prüfung statt String.prototype.isWellFormed(): die gibt es erst ab Node.js 20 (unterstützt: ab 18).
+// Eigene Prüfung statt String.prototype.isWellFormed(): explizit und unabhängig von der Node-Version testbar.
 const LONE_SURROGATE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/
 const isWellFormed = s => typeof s === 'string' && !LONE_SURROGATE.test(s)
 

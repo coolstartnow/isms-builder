@@ -9,7 +9,8 @@ info:
     IT-Grundschutz and other frameworks.
 
     **Authentication:** All protected endpoints require a valid JWT cookie
-    (`sm_session`). Obtain it via `POST /login`.
+    (`sm_session`). Obtain it via `POST /login` or the OIDC flow under
+    `/auth/oidc/start`.
 
     **RBAC Roles (ascending rank):**
     - `reader` / `revision` (rank 1) — read access
@@ -587,8 +588,74 @@ paths:
                     properties:
                       has2FA:
                         type: boolean
+                      functions:
+                        type: array
+                        items: { type: string }
+                      authSource:
+                        type: string
+                        enum: [local, oidc, dev]
+                      mfaVerified:
+                        type: boolean
+                        description: True only when the configured provider MFA checks passed for an OIDC session, or when local MFA was verified.
+                      mustChangePassword:
+                        type: boolean
         '401':
           description: Not authenticated
+
+  /auth/oidc/config:
+    get:
+      tags: [auth]
+      operationId: getOidcConfig
+      summary: Report whether OIDC is enabled (public)
+      responses:
+        '200':
+          description: OIDC enabled state
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  enabled: { type: boolean }
+        '503':
+          description: Invalid OIDC configuration
+
+  /auth/oidc/start:
+    get:
+      tags: [auth]
+      operationId: startOidcLogin
+      summary: Start OIDC Authorization Code Flow with PKCE (public)
+      responses:
+        '302':
+          description: Redirect to the provider, or back to login after an error
+        '404':
+          description: OIDC is disabled
+
+  /auth/oidc/callback:
+    get:
+      tags: [auth]
+      operationId: completeOidcLogin
+      summary: Complete OIDC login and create a local session (public)
+      parameters:
+        - name: code
+          in: query
+          schema: { type: string }
+        - name: state
+          in: query
+          required: true
+          schema: { type: string }
+        - name: oidc_txn
+          in: cookie
+          required: true
+          description: Single-use browser binding created by `/auth/oidc/start`; host-only, HttpOnly, SameSite=Lax and Secure when using HTTPS.
+          schema: { type: string }
+        - name: error
+          in: query
+          schema: { type: string }
+      responses:
+        '302':
+          description: Redirect to the application on success or back to login on failure
+        '404':
+          description: OIDC is disabled
 
   /auth/security-notice:
     get:
@@ -630,7 +697,7 @@ paths:
           description: Forbidden
 
   /logout:
-    get:
+    post:
       tags: [auth]
       summary: Logout — ends the server-side session of the presented token and clears the cookie
       security:
@@ -4764,6 +4831,36 @@ paths:
         '200':
           description: Deleted
 
+  /admin/users/{username}/oidc:
+    delete:
+      tags: [admin]
+      operationId: removeUserOidcIdentities
+      summary: Remove all OIDC identity links from a user (admin)
+      description: Removes every `(issuer, sub)` link and revokes the user's existing local sessions. Local password sign-in remains available.
+      security:
+        - cookieAuth: []
+      parameters:
+        - name: username
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OIDC links removed
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: { type: boolean }
+        '401':
+          description: Not authenticated
+        '403':
+          description: Administrator role required
+        '404':
+          description: User not found or no OIDC links present
+
   /admin/lists:
     get:
       tags: [admin]
@@ -5071,7 +5168,7 @@ paths:
           description: Security settings (require2FA, usersWithout2FA, usersTotal, adminsWith2FA)
     put:
       tags: [admin]
-      summary: Update security policy (admin). Switching require2FA on needs the acting administrator to have 2FA set up
+      summary: Update security policy (admin). Switching require2FA on needs local 2FA or provider MFA verified in this session
       security:
         - cookieAuth: []
       requestBody:
@@ -5080,14 +5177,17 @@ paths:
           application/json:
             schema:
               type: object
+              required: [require2FA]
               properties:
                 require2FA:
                   type: boolean
       responses:
         '200':
           description: Updated (require2FA, usersWithout2FA)
+        '400':
+          description: Code INVALID_REQUIRE_2FA — require2FA must be a boolean; nothing was changed
         '409':
-          description: Code ENFORCE_2FA_SELF — the acting administrator has no 2FA set up yet; nothing was changed (emergency path for lock-outs - scripts/emergency-2fa.js)
+          description: Code ENFORCE_2FA_SELF — the acting administrator has neither local 2FA nor provider MFA verified in this session; nothing was changed (emergency path for lock-outs - scripts/emergency-2fa.js)
 
   /admin/role-settings:
     get:

@@ -1,6 +1,6 @@
 # ─────────────────────────────────────────────────────────────────
 # ISMS Builder – Dockerfile
-# Multi-stage: build (npm ci) → runtime (node:lts-alpine)
+# Multi-stage: build (npm ci) → runtime (node:26-alpine)
 #
 # Daten (JSON + Uploads) werden NICHT ins Image gebacken.
 # Sie müssen als Bind-Mount bereitgestellt werden:
@@ -8,7 +8,7 @@
 # ─────────────────────────────────────────────────────────────────
 
 # ── Stage 1: install dependencies ────────────────────────────────
-FROM node:lts-alpine AS deps
+FROM node:26-alpine AS deps
 WORKDIR /app
 
 # Copy only manifests first (better layer caching)
@@ -16,7 +16,7 @@ COPY package.json package-lock.json ./
 RUN npm ci --omit=dev
 
 # ── Stage 2: runtime image ────────────────────────────────────────
-FROM node:lts-alpine AS runtime
+FROM node:26-alpine AS runtime
 WORKDIR /app
 
 # Non-root user for security + su-exec for privilege drop in entrypoint

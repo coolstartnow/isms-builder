@@ -10,6 +10,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Hinzugefügt
+- **Anbieterunabhängiger OIDC-Login:** Authorization Code Flow mit PKCE, State/Nonce und browsergebundenen Single-Use-Transaktionen; Discovery sowie serverseitige Token-, UserInfo- und JWKS-Prüfung. Geordnetes Mapping für `role`, `domain` und `functions`, verifizierte Erstverknüpfung über `(issuer, sub)`, Provider-MFA und weiterhin eigene lokale JWT-Sessions. Enthält Admin-Unlink, Reset-/Demo-Behandlung, deutsche und englische Operator-Doku sowie umfassende Security-Tests.
+
+### Geändert
+- **Node.js 26.x ist jetzt die unterstützte Runtime.** CI und Release verwenden 26.x, Docker verwendet `node:26-alpine`, `package.json` verlangt `26.x` und Start-, Update- sowie Wartungs-Skripte prüfen die Version. Frühere Node-Versionen werden nicht mehr unterstützt.
+
+### Sicherheit
+- **Abhängigkeiten:** `mysql2` auf 3.27.0 aktualisiert; der hohe SQL-Injection-Befund aus dem bisherigen Stand ist damit behoben.
+
 ---
 
 ## [1.84.1] — 2026-12-11

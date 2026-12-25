@@ -106,6 +106,7 @@ async function resetUsersToAdminOnly() {
   // Übergabe: Anfangspasswort nur für die erste Anmeldung (muss sofort geändert werden); danach als Produktivbetrieb markiert
   await rbac.setPasswordHash('admin', 'adminpass', { mustChange: true })
   rbac.setUserTotpSecret('admin', null)
+  rbac.clearOidcIdentities('admin')
   require(path.join(PROJECT_ROOT, 'server/productionState')).markProduction()
 }
 

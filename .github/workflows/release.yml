@@ -35,7 +35,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
-          node-version: 20.x
+          node-version: 26.x
           cache: npm
 
       - name: Install dependencies
@@ -137,7 +137,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       # QEMU nur fuer den emulierten arm64-Teil: better-sqlite3 zieht dort ein
-      # linuxmusl-Prebuild und kompiliert nicht selbst — node:lts-alpine hat
+      # linuxmusl-Prebuild und kompiliert nicht selbst — node:26-alpine hat
       # bewusst keine Build-Toolchain an Bord.
       - name: Set up QEMU
         uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4

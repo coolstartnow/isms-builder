@@ -7,7 +7,7 @@
 [![CI](https://github.com/coolstartnow/isms-builder/actions/workflows/ci.yml/badge.svg)](https://github.com/coolstartnow/isms-builder/actions/workflows/ci.yml)
 [![Tests](https://img.shields.io/badge/tests-423%20passing-brightgreen)](https://github.com/coolstartnow/isms-builder/actions)
 [![License: AGPL-3.0](https://img.shields.io/badge/License-AGPL--3.0-blue.svg)](LICENSE)
-[![Node.js](https://img.shields.io/badge/Node.js-18%2B-339933?logo=node.js&logoColor=white)](https://nodejs.org)
+[![Node.js](https://img.shields.io/badge/Node.js-26.x-339933?logo=node.js&logoColor=white)](https://nodejs.org)
 [![Version](docs/badges/version.svg)](CHANGELOG.md)
 
 > [!IMPORTANT]
@@ -394,8 +394,8 @@ gh attestation verify oci://ghcr.io/coolstartnow/isms-builder:latest --owner coo
 
 ## Requirements
 
-- **Node.js 18+** (tested: 18, 20, 22)
-- npm 9+
+- **Node.js 26.x** (tested: 26.15.1)
+- npm 11+
 - (Optional) Docker + Docker Compose
 - (Optional) [Ollama](https://ollama.ai) for local AI semantic search
 
@@ -407,6 +407,7 @@ gh attestation verify oci://ghcr.io/coolstartnow/isms-builder:latest --owner coo
 |---|---|---|
 | `JWT_SECRET` | *(required)* | Secret for JWT signing — at least 32 random characters (`openssl rand -hex 32`). With `NODE_ENV=production` (always the case in the Docker image) the server does not start with a missing, short or placeholder secret |
 | `PORT` | `3000` | HTTP/HTTPS listen port |
+| `OIDC_ENABLED` | `false` | Provider-independent OIDC SSO; see [configuration and claim mapping](docs/module-oidc.en.md) |
 | `STORAGE_BACKEND` | `json` | `json` (default and current recommendation; required by the mobile app), `sqlite`, `mariadb` or `postgres` |
 | `SSL_CERT_FILE` | — | Path to TLS certificate → enables HTTPS |
 | `SSL_KEY_FILE` | — | Path to TLS private key |

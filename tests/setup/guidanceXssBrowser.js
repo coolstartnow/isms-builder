@@ -4,7 +4,7 @@
 // Funktion renderGuidanceMarkdown aus ui/app.js, den echten Bibliotheken marked und DOMPurify in echtem Chrome und gibt JSON aus.
 const fs = require('fs')
 const path = require('path')
-// puppeteer-core ist ein ES-Modul: per dynamischem import() laden (require() scheitert auf Node 18 mit ERR_REQUIRE_ESM).
+// puppeteer-core ist ein ES-Modul: per dynamischem import() laden.
 // Lässt es sich nicht laden, endet der Prozess mit Code 3; der Test überspringt dann den Browserteil.
 const ROOT = path.join(__dirname, '..', '..')
 const APP_JS = fs.readFileSync(path.join(ROOT, 'ui', 'app.js'), 'utf8')

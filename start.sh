@@ -4,6 +4,16 @@
 # ─────────────────────────────────────────────
 set -e
 
+if ! command -v node >/dev/null 2>&1; then
+  echo "Node.js 26 LTS wird benötigt, aber node wurde nicht gefunden."
+  exit 1
+fi
+NODE_MAJOR=$(node -p 'process.versions.node.split(".")[0]')
+if [ "$NODE_MAJOR" != "26" ]; then
+  echo "Node.js 26 LTS ist erforderlich (gefunden: $(node --version))."
+  exit 1
+fi
+
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PID_FILE="$SCRIPT_DIR/.server.pid"
 LOG_FILE="$SCRIPT_DIR/.server.log"

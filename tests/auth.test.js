@@ -147,13 +147,25 @@ describe('Session-Persistenz: login.html löscht keine aktive Session', () => {
 
 // ─── Logout ───────────────────────────────────────────────────────────────────
 
-describe('GET /logout', () => {
-  test('löscht Cookie und gibt ok zurück', async () => {
+describe('Logout', () => {
+  test('POST /logout löscht das Cookie und beendet die Session', async () => {
+    const loginRes = await request(app).post('/login').send({ username: 'admin', password: 'adminpass' })
+    const cookie = loginRes.headers['set-cookie'][0].split(';')[0]
+
+    const res = await request(app).post('/logout').set('Cookie', cookie)
+    expect(res.status).toBe(200)
+    expect(res.body.ok).toBe(true)
+    expect(res.headers['set-cookie'].some(c => c.startsWith('sm_session=;'))).toBe(true)
+    expect((await request(app).get('/whoami').set('Cookie', cookie)).status).toBe(401)
+  })
+
+  test('GET /logout beendet die Session nicht (Logout-CSRF)', async () => {
     const loginRes = await request(app).post('/login').send({ username: 'admin', password: 'adminpass' })
     const cookie = loginRes.headers['set-cookie'][0].split(';')[0]
 
     const res = await request(app).get('/logout').set('Cookie', cookie)
-    expect(res.status).toBe(200)
-    expect(res.body.ok).toBe(true)
+    expect(res.status).toBe(404)
+    expect((res.headers['set-cookie'] || []).some(c => c.startsWith('sm_session='))).toBe(false)
+    expect((await request(app).get('/whoami').set('Cookie', cookie)).status).toBe(200)
   })
 })

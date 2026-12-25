@@ -65,7 +65,7 @@ step "1 · Systemvoraussetzungen prüfen"
 if command -v node &>/dev/null; then
   NODE_VER=$(node --version)
   NODE_MAJOR=$(echo "$NODE_VER" | tr -d 'v' | cut -d. -f1)
-  [ "$NODE_MAJOR" -lt 18 ] && err "Node.js $NODE_VER gefunden, mindestens v18 erforderlich."
+  [ "$NODE_MAJOR" -ne 26 ] && err "Node.js $NODE_VER gefunden, Node.js 26 LTS erforderlich."
   ok "Node.js $NODE_VER"
 else
   err "Node.js nicht gefunden. Bitte installieren: https://nodejs.org"

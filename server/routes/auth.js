@@ -134,7 +134,7 @@ router.post('/login', async (req, res) => {
   loginThrottle.recordSuccess(throttleId, req.ip)
 
   const functions = userRaw.functions || []
-  const token = signToken({ username: userRaw.username, role: userRaw.role, domain: userRaw.domain, functions })
+  const token = signToken({ username: userRaw.username, role: userRaw.role, domain: userRaw.domain, functions, authSource: 'local', mfaVerified: has2FA })
   res.cookie('sm_session', token, { httpOnly: true, sameSite: 'strict', path: '/', secure: req.secure })
 
   // Nach Admin-Login: Demo-Reset-Flag löschen (Banner auf Login-Seite ausblenden)
@@ -157,7 +157,7 @@ router.get('/whoami', (req, res) => {
   const has2FA = !!(user && user.totpSecret && user.totpSecret.length > 0 && user.totpVerified === true)
   // functions: JWT-Payload ist Source of Truth; falls user-Record neuere Funktionen hat, diese vorziehen
   const functions = (user && user.functions) ? user.functions : (sess.functions || [])
-  res.json({ ...sess, functions, has2FA, mustChangePassword: rbac.isPasswordChangeRequired(sess.username) })
+  res.json({ ...sess, functions, has2FA, mustChangePassword: sess.authSource === 'oidc' ? false : rbac.isPasswordChangeRequired(sess.username) })
 })
 
 // Beendet die Sitzung des mitgeschickten Tokens serverseitig (ein kopiertes Token ist danach wertlos).
@@ -165,13 +165,7 @@ function endSession(req) {
   try { const s = getSessionFromReq(req); if (s && s.jti) sessionStore.revoke(s.jti) } catch { /* Abmelden gelingt immer */ }
 }
 
-// Logout — GET (Legacy) und POST (UI seit app.js fetch-Aufruf)
-// Die UI ruft fetch('/logout', { method: 'POST' }) auf. GET bleibt für Direktaufrufe.
-router.get('/logout', (req, res) => {
-  endSession(req)
-  res.clearCookie('sm_session')
-  res.json({ ok: true })
-})
+// Logout — nur POST; ein Cross-Site-GET darf die Sitzung nicht beenden.
 router.post('/logout', (req, res) => {
   endSession(req)
   res.clearCookie('sm_session')
