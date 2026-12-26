@@ -6,20 +6,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>ISMS Builder – Anmelden</title>
   <link rel="icon" type="image/x-icon" href="/ui/favicon.ico">
+  <script src="theme.js"></script>
+  <link rel="stylesheet" href="theme.css" />
   <link rel="stylesheet" href="vendor/phosphor-regular.css" />
   <style>
-    :root {
-      --bg:       #1D2125;
-      --surface:  #22272B;
-      --raised:   #2C333A;
-      --border:   #3B4350;
-      --text:     #B6C2CF;
-      --text-inv: #FFFFFF;
-      --subtle:   #8C9BAB;
-      --accent:   #0052CC;
-      --accent-h: #0065FF;
-      --danger:   #F97171;
-    }
     *, *::before, *::after { box-sizing: border-box; }
     html, body {
       height: 100%; margin: 0;
@@ -31,42 +21,42 @@
 
     .login-brand {
       display: flex; align-items: center; gap: 10px;
-      color: var(--text-inv); font-size: 20px; font-weight: 700; margin-bottom: 28px;
+      color: var(--text-inverse); font-size: 20px; font-weight: 700; margin-bottom: 28px;
     }
-    .login-brand i { font-size: 28px; color: #4C9AFF; }
+    .login-brand i { font-size: 28px; color: var(--accent-text); }
     .login-org-logo { max-height: 64px; max-width: 240px; background: #fff; padding: 8px 12px; border-radius: 8px; margin: -12px 0 20px; }
 
     .login-card {
       background: var(--surface); border: 1px solid var(--border);
       border-radius: 10px; padding: 32px 36px; width: 360px; max-width: 95vw;
-      box-shadow: 0 8px 32px rgba(0,0,0,.55);
+      box-shadow: var(--shadow-auth);
     }
     .login-card h2 {
-      margin: 0 0 6px; font-size: 18px; font-weight: 700; color: var(--text-inv);
+      margin: 0 0 6px; font-size: 18px; font-weight: 700; color: var(--text-inverse);
     }
     .login-card p {
-      margin: 0 0 22px; font-size: 13px; color: var(--subtle);
+      margin: 0 0 22px; font-size: 13px; color: var(--text-subtle);
     }
 
     .form-group { margin-bottom: 14px; }
-    .form-group label { display: block; font-size: 12px; font-weight: 600; color: var(--subtle); margin-bottom: 5px; }
+    .form-group label { display: block; font-size: 12px; font-weight: 600; color: var(--text-subtle); margin-bottom: 5px; }
     .form-group .input-wrap { position: relative; }
     .form-group .input-icon {
       position: absolute; left: 11px; top: 50%; transform: translateY(-50%);
-      color: var(--subtle); font-size: 16px; pointer-events: none;
+      color: var(--text-subtle); font-size: 16px; pointer-events: none;
     }
     .form-group input {
       width: 100%; padding: 9px 12px 9px 36px;
       border: 1px solid var(--border); border-radius: 6px;
-      background: var(--raised); color: var(--text-inv);
+      background: var(--surface-overlay); color: var(--text-inverse);
       font-size: 14px; font-family: inherit; outline: none; transition: border-color .15s;
     }
     .form-group input:focus { border-color: var(--accent); }
-    .form-group input::placeholder { color: #596773; }
+    .form-group input::placeholder { color: var(--text-placeholder); }
 
     #totp-area { display: none; }
     #totp-area .totp-hint {
-      font-size: 12px; color: var(--subtle); margin-bottom: 10px;
+      font-size: 12px; color: var(--text-subtle); margin-bottom: 10px;
       display: flex; align-items: center; gap: 6px;
     }
 
@@ -78,27 +68,27 @@
       cursor: pointer; transition: background .15s;
       display: flex; align-items: center; justify-content: center; gap: 8px;
     }
-    .btn-login:hover { background: var(--accent-h); }
+    .btn-login:hover { background: var(--accent-hover); }
     .btn-login i { font-size: 17px; }
 
     #error-msg {
       display: none; margin-top: 14px;
-      color: var(--danger); font-size: 13px;
-      background: rgba(202,53,33,.12); border: 1px solid rgba(202,53,33,.3);
+      color: var(--danger-text); font-size: 13px;
+      background: color-mix(in srgb, var(--danger) 12%, transparent); border: 1px solid color-mix(in srgb, var(--danger) 30%, transparent);
       padding: 8px 12px; border-radius: 6px;
       display: flex; align-items: center; gap: 7px;
     }
     #error-msg i { flex-shrink: 0; }
 
     .login-footer {
-      margin-top: 24px; font-size: 12px; color: var(--subtle); text-align: center;
+      margin-top: 24px; font-size: 12px; color: var(--text-subtle); text-align: center;
     }
 
     .license-notice {
-      margin-top: 8px; font-size: 11px; color: var(--subtle); text-align: center;
+      margin-top: 8px; font-size: 11px; color: var(--text-subtle); text-align: center;
     }
-    .license-notice a { color: var(--subtle); text-decoration: underline; }
-    .license-notice a:hover { color: var(--text-inv); }
+    .license-notice a { color: var(--text-subtle); text-decoration: underline; }
+    .license-notice a:hover { color: var(--text-inverse); }
 
     /* ── Demo-Reset-Banner ── */
     .dev-warning-banner {
@@ -138,12 +128,12 @@
     .btn-incident {
       display: flex; align-items: center; justify-content: center; gap: 8px;
       margin-top: 16px; width: 360px; max-width: 95vw;
-      padding: 10px 16px; border-radius: 6px; border: 1px solid #c0392b;
-      background: rgba(192,57,43,.12); color: #e74c3c;
+      padding: 10px 16px; border-radius: 6px; border: 1px solid var(--status-incident);
+      background: color-mix(in srgb, var(--status-incident) 12%, transparent); color: var(--status-incident-text);
       font-size: 13px; font-weight: 600; font-family: inherit;
       cursor: pointer; transition: background .15s, color .15s; text-decoration: none;
     }
-    .btn-incident:hover { background: rgba(192,57,43,.22); color: #ff6b6b; }
+    .btn-incident:hover { background: color-mix(in srgb, var(--status-incident) 22%, transparent); color: var(--status-incident-hover); }
     .btn-incident i { font-size: 18px; }
 
     /* ── Incident Modal ── */
@@ -164,63 +154,63 @@
       padding: 20px 24px 16px; border-bottom: 1px solid var(--border);
     }
     .inc-header h3 {
-      margin: 0; font-size: 16px; font-weight: 700; color: #fff;
+      margin: 0; font-size: 16px; font-weight: 700; color: var(--text-inverse);
       display: flex; align-items: center; gap: 8px;
     }
-    .inc-header h3 i { color: #e74c3c; }
+    .inc-header h3 i { color: var(--status-incident-text); }
     .inc-close {
-      background: none; border: none; color: var(--subtle); cursor: pointer;
+      background: none; border: none; color: var(--text-subtle); cursor: pointer;
       font-size: 20px; padding: 2px 6px; border-radius: 4px;
       line-height: 1;
     }
-    .inc-close:hover { color: #fff; background: var(--raised); }
+    .inc-close:hover { color: var(--text-inverse); background: var(--surface-overlay); }
     .inc-body { padding: 20px 24px; display: flex; flex-direction: column; gap: 14px; }
     .inc-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
     .inc-group { display: flex; flex-direction: column; gap: 5px; }
     .inc-group.full { grid-column: 1 / -1; }
     .inc-label {
-      font-size: 11px; font-weight: 600; color: var(--subtle);
+      font-size: 11px; font-weight: 600; color: var(--text-subtle);
       text-transform: uppercase; letter-spacing: .04em;
     }
-    .inc-label .req { color: #e74c3c; margin-left: 2px; }
+    .inc-label .req { color: var(--status-incident-text); margin-left: 2px; }
     .inc-input, .inc-select, .inc-textarea {
-      background: var(--raised); border: 1px solid var(--border);
-      border-radius: 6px; color: #fff; font-family: inherit;
+      background: var(--surface-overlay); border: 1px solid var(--border);
+      border-radius: 6px; color: var(--text-inverse); font-family: inherit;
       font-size: 13px; padding: 8px 10px; outline: none;
       transition: border-color .15s; width: 100%;
     }
-    .inc-input:focus, .inc-select:focus, .inc-textarea:focus { border-color: #e74c3c; }
+    .inc-input:focus, .inc-select:focus, .inc-textarea:focus { border-color: var(--status-incident-text); }
     .inc-textarea { resize: vertical; min-height: 72px; }
-    .inc-select option { background: var(--raised); }
+    .inc-select option { background: var(--surface-overlay); }
     .inc-footer {
       padding: 16px 24px; border-top: 1px solid var(--border);
       display: flex; gap: 10px; justify-content: flex-end;
     }
     .btn-cancel-inc {
       padding: 8px 18px; border-radius: 6px; border: 1px solid var(--border);
-      background: var(--raised); color: var(--subtle); font-family: inherit;
+      background: var(--surface-overlay); color: var(--text-subtle); font-family: inherit;
       font-size: 13px; cursor: pointer;
     }
-    .btn-cancel-inc:hover { color: #fff; }
+    .btn-cancel-inc:hover { color: var(--text-inverse); }
     .btn-submit-inc {
       padding: 8px 20px; border-radius: 6px; border: none;
-      background: #c0392b; color: #fff; font-family: inherit;
+      background: var(--status-incident); color: #fff; font-family: inherit;
       font-size: 13px; font-weight: 600; cursor: pointer;
       display: flex; align-items: center; gap: 6px;
       transition: background .15s;
     }
-    .btn-submit-inc:hover { background: #e74c3c; }
+    .btn-submit-inc:hover { background: var(--status-incident-text); }
     .btn-submit-inc:disabled { opacity: .55; cursor: not-allowed; }
 
     /* Bestätigung */
     .inc-confirm {
       padding: 28px 24px; text-align: center;
     }
-    .inc-confirm-icon { font-size: 48px; color: #27ae60; margin-bottom: 12px; }
-    .inc-confirm h4 { color: #fff; margin: 0 0 8px; font-size: 17px; }
-    .inc-confirm p { color: var(--subtle); font-size: 13px; margin: 0 0 6px; }
-    .inc-confirm .ref { color: #4C9AFF; font-weight: 700; font-size: 15px; }
-    .inc-err { color: #e74c3c; font-size: 13px; text-align: center; margin-top: 4px; display: none; }
+    .inc-confirm-icon { font-size: 48px; color: var(--status-success-icon); margin-bottom: 12px; }
+    .inc-confirm h4 { color: var(--text-inverse); margin: 0 0 8px; font-size: 17px; }
+    .inc-confirm p { color: var(--text-subtle); font-size: 13px; margin: 0 0 6px; }
+    .inc-confirm .ref { color: var(--accent-text); font-weight: 700; font-size: 15px; }
+    .inc-err { color: var(--status-incident-text); font-size: 13px; text-align: center; margin-top: 4px; display: none; }
 
     /* ── Language switcher ── */
     .lang-switcher {
@@ -228,20 +218,20 @@
       margin-top: 12px;
     }
     .lang-current {
-      font-size: 12px; color: var(--subtle);
+      font-size: 12px; color: var(--text-subtle);
       display: flex; align-items: center; gap: 5px;
     }
     .lang-current-flag { font-size: 16px; }
-    .lang-current-name { color: var(--text-inv); font-weight: 600; }
+    .lang-current-name { color: var(--text-inverse); font-weight: 600; }
     .lang-btns { display: flex; align-items: center; gap: 6px; }
     .lang-btn {
       padding: 4px 12px; border-radius: 20px;
       border: 1px solid var(--border); background: transparent;
-      color: var(--subtle); font-size: 12px; font-weight: 600;
+      color: var(--text-subtle); font-size: 12px; font-weight: 600;
       font-family: inherit; cursor: pointer; letter-spacing: .04em;
       transition: background .15s, color .15s, border-color .15s;
     }
-    .lang-btn:hover { color: var(--text-inv); border-color: var(--accent); }
+    .lang-btn:hover { color: var(--text-inverse); border-color: var(--accent); }
     .lang-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
 
     /* ── Demo-Sprach-Overlay ── */
@@ -257,30 +247,30 @@
       box-shadow: 0 16px 64px rgba(0,0,0,.75); text-align: center;
     }
     .demo-lang-card h3 {
-      margin: 0 0 8px; font-size: 18px; font-weight: 700; color: #fff;
+      margin: 0 0 8px; font-size: 18px; font-weight: 700; color: var(--text-inverse);
     }
     .demo-lang-card p {
-      margin: 0 0 28px; font-size: 13px; color: var(--subtle); line-height: 1.5;
+      margin: 0 0 28px; font-size: 13px; color: var(--text-subtle); line-height: 1.5;
     }
     .demo-lang-grid {
       display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 20px;
     }
     .demo-lang-btn {
       padding: 18px 12px; border-radius: 8px;
-      border: 1px solid var(--border); background: var(--raised);
-      color: var(--text-inv); font-family: inherit; font-size: 15px;
+      border: 1px solid var(--border); background: var(--surface-overlay);
+      color: var(--text-inverse); font-family: inherit; font-size: 15px;
       font-weight: 600; cursor: pointer; transition: border-color .15s, background .15s;
       display: flex; flex-direction: column; align-items: center; gap: 6px;
     }
     .demo-lang-btn:hover { border-color: var(--accent); background: rgba(0,82,204,.15); }
     .demo-lang-btn .flag { font-size: 28px; }
     .demo-lang-skip {
-      background: none; border: none; color: var(--subtle); font-family: inherit;
+      background: none; border: none; color: var(--text-subtle); font-family: inherit;
       font-size: 12px; cursor: pointer; text-decoration: underline; margin-top: 4px;
     }
     .demo-lang-skip:hover { color: var(--text); }
     .demo-lang-loading {
-      display: none; color: var(--subtle); font-size: 13px; margin-top: 8px;
+      display: none; color: var(--text-subtle); font-size: 13px; margin-top: 8px;
     }
 
     /* ── Post-Login Splash Screen ── */
@@ -302,7 +292,7 @@
     }
     .splash-progress-bar {
       height: 100%; width: 100%;
-      background: linear-gradient(90deg, #0052cc, #4c9aff);
+      background: linear-gradient(90deg, #0052cc, var(--accent-text));
       border-radius: 2px;
       transform-origin: left center;
       transform: scaleX(1);
@@ -317,6 +307,9 @@
   </style>
 </head>
 <body>
+  <button type="button" class="theme-toggle auth-theme-toggle" data-theme-toggle data-i18n-title="theme_toggle">
+    <i class="ph ph-moon" data-theme-icon aria-hidden="true"></i>
+  </button>
 
   <!-- Post-Login Splash Screen -->
   <div id="splashOverlay">
@@ -480,9 +473,9 @@
             </div>
           </div>
 
-          <p style="font-size:11px;color:#596773;margin:0;">
+          <p style="font-size:11px;color:var(--text-placeholder);margin:0;">
             <i class="ph ph-info"></i>
-            <span data-i18n-html="incpub_note">Diese Meldung geht direkt an das CISO-Team. Felder mit <span style="color:#e74c3c">*</span> sind Pflichtfelder.
+            <span data-i18n-html="incpub_note">Diese Meldung geht direkt an das CISO-Team. Felder mit <span style="color:var(--status-incident-text)">*</span> sind Pflichtfelder.
             Die Zuweisung zu IT oder Datenschutz sowie die Einschätzung zur Meldepflicht erfolgt durch den CISO.</span>
           </p>
           <p class="inc-err" id="iErr"></p>
@@ -539,7 +532,7 @@
         b.addEventListener('click', () => loadDemoBundle(code))
         const f = document.createElement('span'); f.className = 'flag'; f.textContent = l.flag
         const nm = document.createElement('span'); nm.textContent = l.name
-        const sm = document.createElement('small'); sm.style.cssText = 'color:var(--subtle);font-size:11px;'; sm.textContent = l.demoLabel
+        const sm = document.createElement('small'); sm.style.cssText = 'color:var(--text-subtle);font-size:11px;'; sm.textContent = l.demoLabel
         b.append(f, nm, sm); grid.appendChild(b)
       })
     }
@@ -747,7 +740,7 @@
         if (!r.ok) {
           const d = await r.json()
           loadingEl.textContent = t('error') + ': ' + (d.error || r.status)
-          loadingEl.style.color = '#e74c3c'
+          loadingEl.style.color = 'var(--status-incident-text)'
           grid.style.opacity = '1'
           skipBtn.style.display = ''
           return
