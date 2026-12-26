@@ -7,6 +7,8 @@
   <meta name="generator" content="ISMS Builder V 1.34.1">
   <title>ISMS Builder</title>
   <link rel="icon" type="image/x-icon" href="/ui/favicon.ico">
+  <script src="theme.js"></script>
+  <link rel="stylesheet" href="theme.css" />
   <link rel="stylesheet" href="vendor/phosphor-regular.css" />
   <link rel="stylesheet" href="style.css" />
 </head>
@@ -30,6 +32,9 @@
     </div>
     <div class="topbar-right">
       <div id="topbarFnBadges" style="display:flex;align-items:center;gap:4px;"></div>
+      <button type="button" class="theme-toggle" data-theme-toggle data-i18n-title="theme_toggle">
+        <i class="ph ph-moon" data-theme-icon aria-hidden="true"></i>
+      </button>
       <button class="topbar-2fa-hint" id="topbar2faHint" style="display:none" title="2FA nicht eingerichtet – jetzt aktivieren" data-i18n-title="tfa_title" onclick="loadSection('settings')">
         <i class="ph ph-shield-warning"></i>
         <span data-i18n="tfa_hint">2FA nicht aktiv</span>
