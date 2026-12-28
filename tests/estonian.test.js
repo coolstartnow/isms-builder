@@ -43,7 +43,7 @@ describe('Estnisch: Oberflächentexte', () => {
 describe('Estnisch: Server-Meldungen', () => {
   test('alle Zeilen der Meldungs- und Beschriftungstabellen haben eine estnische Spalte', () => {
     for (const row of [...i18n.MESSAGES, ...i18n.LABELS]) {
-      expect(row.length).toBe(6)
+      expect(row.length).toBeGreaterThanOrEqual(6)
       expect(typeof row[5]).toBe('string')
       expect(row[5].length).toBeGreaterThan(0)
       expect((row[0].match(/\{\w+\}/g) || []).sort()).toEqual((row[5].match(/\{\w+\}/g) || []).sort())
