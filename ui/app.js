@@ -96,6 +96,24 @@ function getCurrentFunctions() {
 function hasFunction(fn) {
   return getCurrentFunctions().includes(fn)
 }
+function _themeAlpha(color, percent) {
+  return `color-mix(in srgb, ${color} ${percent}%, transparent)`
+}
+const SOA_DEFAULT_COLOR_TOKENS = {
+  '#4f8cff': 'var(--status-info-alt)',
+  '#f0b429': 'var(--status-warning)',
+  '#34d399': 'var(--status-success)',
+  '#a78bfa': 'var(--status-purple)',
+  '#fb923c': 'var(--status-high)',
+  '#2dd4bf': 'var(--status-teal)',
+  '#f472b6': 'var(--status-pink)',
+  '#e11d48': 'var(--status-cra)',
+  '#64748b': 'var(--status-custom)',
+  '#0ea5e9': 'var(--status-group)',
+}
+function _soaColor(color) {
+  return SOA_DEFAULT_COLOR_TOKENS[String(color || '').toLowerCase()] || color || 'var(--text-subtle)'
+}
 function userCanTransition(minRole) {
   return (ROLE_RANK[getCurrentRole()] || 0) >= (ROLE_RANK[minRole] || 0)
 }
@@ -140,7 +158,9 @@ function openPrintWindow() {
     let out = String(html)
     if (!done && /<body[^>]*>/i.test(out)) {
       done = true
-      out = out.replace(/<\/style>/i, css + '</style>').replace(/<body[^>]*>/i, m => m + img)
+      out = out.replace(/<html>/i, '<html data-theme="light">')
+        .replace(/<head>/i, '<head><link rel="stylesheet" href="/ui/theme.css">')
+        .replace(/<\/style>/i, css + '</style>').replace(/<body[^>]*>/i, m => m + img)
     }
     return write(out)
   }
@@ -245,9 +265,9 @@ function renderWebdavPublishBar(tmpl) {
     const linkHtml = pub.shareLink
       ? ` <a href="${escHtml(safeUrl(pub.shareLink))}" target="_blank" rel="noopener noreferrer">${t('tmpl_webdavOpenLink')}</a>`
       : ''
-    statusHtml = `<span class="tmpl-review-hint" style="color:var(--success,#4ade80)"><i class="ph ph-check-circle"></i> ${t('tmpl_webdavPublished')} ${when}</span>${linkHtml}`
+    statusHtml = `<span class="tmpl-review-hint" style="color:var(--success,var(--status-low))"><i class="ph ph-check-circle"></i> ${t('tmpl_webdavPublished')} ${when}</span>${linkHtml}`
   } else {
-    statusHtml = `<span class="tmpl-review-hint" style="color:var(--danger-text,#f87171)"><i class="ph ph-warning-circle"></i> ${t('tmpl_webdavError')}: ${escHtml(pub.error || '')}</span>`
+    statusHtml = `<span class="tmpl-review-hint" style="color:var(--danger-text,var(--status-critical))"><i class="ph ph-warning-circle"></i> ${t('tmpl_webdavError')}: ${escHtml(pub.error || '')}</span>`
   }
 
   bar.style.display = 'flex'
@@ -676,7 +696,9 @@ async function init() {
   })
   dom('dropdownLogout')?.addEventListener('click', async () => {
     try { await fetch('/logout', { method: 'POST', credentials: 'include' }) } catch {}
+    const preservedTheme = localStorage.getItem('isms_theme')
     localStorage.clear()
+    if (preservedTheme) localStorage.setItem('isms_theme', preservedTheme)
     window.location.href = '/ui/login.html'
   })
 
@@ -1170,8 +1192,8 @@ const FINDING_ACT_STATUS_LABELS = {
   get in_progress()  { return t('findings_statusInProgress') },
   get done()         { return t('findings_statusDone') },
 }
-const FINDING_SEVERITY_COLOR  = { critical:'#f87171', high:'#fb923c', medium:'#fbbf24', low:'#4ade80', observation:'#60a5fa' }
-const FINDING_STATUS_COLOR    = { open:'#f87171', in_progress:'#fbbf24', resolved:'#4ade80', accepted:'#60a5fa' }
+const FINDING_SEVERITY_COLOR  = { critical:'var(--status-critical)', high:'var(--status-high)', medium:'var(--status-medium)', low:'var(--status-low)', observation:'var(--status-info)' }
+const FINDING_STATUS_COLOR    = { open:'var(--status-critical)', in_progress:'var(--status-medium)', resolved:'var(--status-low)', accepted:'var(--status-info)' }
 
 let _reportsMainTab  = 'reports'   // 'reports' | 'findings'
 let _findingsTab     = 'list'      // 'list' | 'open' | 'resolved'
@@ -1379,7 +1401,7 @@ function renderReportResult(type, data, el) {
         <thead><tr><th>${t('reports_framework')}</th><th>${t('reports_colControls')}</th><th>${t('soa_applicable')}</th><th>${t('reports_colNA')}</th><th>${t('soa_implemented')}</th><th>${t('reports_rate')}</th></tr></thead>
         <tbody>${(Array.isArray(data) ? data : [data]).map(fw => `
           <tr>
-            <td><span class="fw-dot" style="background:${escVal(fw.color)}"></span>${escVal(fw.label)}</td>
+            <td><span class="fw-dot" style="background:${escVal(_soaColor(fw.color))}"></span>${escVal(fw.label)}</td>
             <td>${fw.total}</td><td>${fw.applicable}</td><td>${fw.notApplicable}</td>
             <td>${(fw.byStatus?.implemented||0) + (fw.byStatus?.optimized||0)}</td>
             <td>${fw.implementationRate}%</td>
@@ -1463,8 +1485,8 @@ function renderReportResult(type, data, el) {
         </tbody>
       </table>`
   } else if (type === 'findings') {
-    const sevColor = { critical:'#f87171', high:'#fb923c', medium:'#fbbf24', low:'#4ade80', observation:'#60a5fa' }
-    const stColor  = { open:'#f87171', in_progress:'#fbbf24', resolved:'#4ade80', accepted:'#60a5fa' }
+    const sevColor = { critical:'var(--status-critical)', high:'var(--status-high)', medium:'var(--status-medium)', low:'var(--status-low)', observation:'var(--status-info)' }
+    const stColor  = { open:'var(--status-critical)', in_progress:'var(--status-medium)', resolved:'var(--status-low)', accepted:'var(--status-info)' }
     el.innerHTML = `
       <h3 class="report-result-title">${t('findings_title')} (${data.total})</h3>
       <div class="report-kpi-row" style="margin-bottom:16px">
@@ -1472,8 +1494,8 @@ function renderReportResult(type, data, el) {
         <div class="report-kpi"><span class="report-kpi-val yellow">${data.byStatus?.in_progress||0}</span><span class="report-kpi-label">${t('findings_statusInProgress')}</span></div>
         <div class="report-kpi"><span class="report-kpi-val green">${data.byStatus?.resolved||0}</span><span class="report-kpi-label">${t('findings_statusResolved')}</span></div>
         <div class="report-kpi"><span class="report-kpi-val">${data.byStatus?.accepted||0}</span><span class="report-kpi-label">${t('findings_statusAccepted')}</span></div>
-        <div class="report-kpi"><span class="report-kpi-val" style="color:#f87171">${data.bySeverity?.critical||0}</span><span class="report-kpi-label">${t('findings_critical')}</span></div>
-        <div class="report-kpi"><span class="report-kpi-val" style="color:#fb923c">${data.bySeverity?.high||0}</span><span class="report-kpi-label">${t('findings_high')}</span></div>
+        <div class="report-kpi"><span class="report-kpi-val" style="color:var(--status-critical)">${data.bySeverity?.critical||0}</span><span class="report-kpi-label">${t('findings_critical')}</span></div>
+        <div class="report-kpi"><span class="report-kpi-val" style="color:var(--status-high)">${data.bySeverity?.high||0}</span><span class="report-kpi-label">${t('findings_high')}</span></div>
         <div class="report-kpi"><span class="report-kpi-val ${data.overdueActions>0?'red':''}">${data.openActions||0}</span><span class="report-kpi-label">${t('findings_openActions')}</span></div>
         ${data.overdueActions > 0 ? `<div class="report-kpi"><span class="report-kpi-val red">${data.overdueActions}</span><span class="report-kpi-label">${t('findings_overdue')}</span></div>` : ''}
       </div>
@@ -1490,20 +1512,20 @@ function renderReportResult(type, data, el) {
             <td style="max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escHtml(f.auditedArea||'—')}</td>
             <td style="max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${escHtml(f.observation||'')}">${escHtml(f.observation||'—')}</td>
             <td style="max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${escHtml(f.requirement||'')}">${escHtml(f.requirement||'—')}</td>
-            <td style="text-align:center;color:${openActs>0?'#fb923c':'var(--text-muted)'}">${openActs}</td>
+            <td style="text-align:center;color:${openActs>0?'var(--status-high)':'var(--text-muted)'}">${openActs}</td>
           </tr>`
         }).join('')}
         </tbody>
       </table>`
   } else if (type === 'risks') {
-    const lvColor = { critical:'#dc2626', high:'#ea580c', medium:'#ca8a04', low:'#16a34a', info:'#6b7280' }
+    const lvColor = { critical:'var(--status-red)', high:'var(--status-orange)', medium:'var(--status-yellow)', low:'var(--status-green-dark)', info:'var(--status-cancelled)' }
     el.innerHTML = `
       <h3 class="report-result-title">${t('risk_register')} (${data.total} ${t('risk_approved').toLowerCase()})</h3>
       <div class="report-kpi-row" style="margin-bottom:16px">
-        <div class="report-kpi"><span class="report-kpi-val" style="color:#dc2626">${data.byLevel?.critical||0}</span><span class="report-kpi-label">${t('riskl_critical')}</span></div>
-        <div class="report-kpi"><span class="report-kpi-val" style="color:#ea580c">${data.byLevel?.high||0}</span><span class="report-kpi-label">${t('riskl_high')}</span></div>
-        <div class="report-kpi"><span class="report-kpi-val" style="color:#ca8a04">${data.byLevel?.medium||0}</span><span class="report-kpi-label">${t('riskl_medium')}</span></div>
-        <div class="report-kpi"><span class="report-kpi-val" style="color:#16a34a">${data.byLevel?.low||0}</span><span class="report-kpi-label">${t('riskl_low')}</span></div>
+        <div class="report-kpi"><span class="report-kpi-val" style="color:var(--status-red)">${data.byLevel?.critical||0}</span><span class="report-kpi-label">${t('riskl_critical')}</span></div>
+        <div class="report-kpi"><span class="report-kpi-val" style="color:var(--status-orange)">${data.byLevel?.high||0}</span><span class="report-kpi-label">${t('riskl_high')}</span></div>
+        <div class="report-kpi"><span class="report-kpi-val" style="color:var(--status-yellow)">${data.byLevel?.medium||0}</span><span class="report-kpi-label">${t('riskl_medium')}</span></div>
+        <div class="report-kpi"><span class="report-kpi-val" style="color:var(--status-green-dark)">${data.byLevel?.low||0}</span><span class="report-kpi-label">${t('riskl_low')}</span></div>
         <div class="report-kpi"><span class="report-kpi-val">${data.bySource?.scan||0}</span><span class="report-kpi-label">${t('reports_fromScan')}</span></div>
         <div class="report-kpi"><span class="report-kpi-val">${data.bySource?.manual||0}</span><span class="report-kpi-label">${t('reports_manual')}</span></div>
       </div>
@@ -1521,7 +1543,7 @@ function renderReportResult(type, data, el) {
             <td style="max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escHtml((r.cveIds||[]).join(', ')||'—')}</td>
             <td style="text-align:center">${r.score != null ? r.score : '—'}</td>
             <td>${escHtml(r.owner||'—')}</td>
-            <td>${r.source === 'greenbone-scan' ? `<span class="badge-review-pending" style="background:#3b82f6;color:#fff;font-size:.7rem">${t('reports_scanBadge')}</span>` : t('reports_manual')}</td>
+            <td>${r.source === 'greenbone-scan' ? `<span class="badge-review-pending" style="background:var(--status-blue);color:#fff;font-size:.7rem">${t('reports_scanBadge')}</span>` : t('reports_manual')}</td>
           </tr>`
         }).join('')}
         </tbody>
@@ -1596,13 +1618,13 @@ function exportReportPdf() {
 function _findingSeverityBadge(sev) {
   const label = FINDING_SEVERITY_LABELS[sev] || escVal(sev)
   const color = FINDING_SEVERITY_COLOR[sev]  || '#888'
-  return `<span class="soa-status-badge" style="background:${color}22;color:${color};border-color:${color}44">${label}</span>`
+  return `<span class="soa-status-badge" style="background:${_themeAlpha(color, 13)};color:${color};border-color:${_themeAlpha(color, 27)}">${label}</span>`
 }
 
 function _findingStatusBadge(st) {
   const label = FINDING_STATUS_LABELS[st] || escVal(st)
   const color = FINDING_STATUS_COLOR[st]  || '#888'
-  return `<span class="soa-status-badge" style="background:${color}22;color:${color};border-color:${color}44">${label}</span>`
+  return `<span class="soa-status-badge" style="background:${_themeAlpha(color, 13)};color:${color};border-color:${_themeAlpha(color, 27)}">${label}</span>`
 }
 
 async function renderFindingsTab() {
@@ -1646,8 +1668,8 @@ async function renderFindingsTab() {
         { label:t('findings_critical'), value: sum.bySeverity?.critical||0, color: FINDING_SEVERITY_COLOR.critical },
         { label:t('findings_high'), value: sum.bySeverity?.high||0,     color: FINDING_SEVERITY_COLOR.high },
         { label:t('findings_open'), value: sum.byStatus?.open||0,        color: FINDING_STATUS_COLOR.open },
-        { label:t('findings_actionsOpenShort'), value: sum.openActions||0,           color: sum.openActions > 0 ? '#fbbf24':'#4ade80' },
-        { label:t('findings_actionsOverdueShort'), value: sum.overdueActions||0,   color: sum.overdueActions > 0 ? FINDING_SEVERITY_COLOR.critical:'#4ade80' },
+        { label:t('findings_actionsOpenShort'), value: sum.openActions||0,           color: sum.openActions > 0 ? 'var(--status-medium)':'var(--status-low)' },
+        { label:t('findings_actionsOverdueShort'), value: sum.overdueActions||0,   color: sum.overdueActions > 0 ? FINDING_SEVERITY_COLOR.critical:'var(--status-low)' },
       ].map(k => `
         <div class="dash-card kpi" style="flex:1;min-width:100px;padding:10px 14px;text-align:center">
           <div style="font-size:1.4rem;font-weight:700;color:${escVal(k.color)}">${k.value}</div>
@@ -1718,7 +1740,7 @@ function _renderFindingsList(all, list) {
           </div>
         </div>
         <div style="display:flex;align-items:center;gap:8px;flex-shrink:0">
-          <span style="font-size:11px;color:${actOpen>0?'#fbbf24':'var(--text-subtle)'}">
+          <span style="font-size:11px;color:${actOpen>0?'var(--status-medium)':'var(--text-subtle)'}">
             <i class="ph ph-checks"></i> ${actOpen}/${actTotal} ${t('findings_statusOpen').toLowerCase()}
           </span>
           ${canEdit ? `
@@ -1753,7 +1775,7 @@ async function openFindingDetail(id) {
   const actDone    = actions.filter(a => a.status === 'done').length
   const actTotal   = actions.length
   const actPct     = actTotal > 0 ? Math.round((actDone / actTotal) * 100) : 0
-  const pbarColor  = actPct === 100 ? '#4ade80' : actPct >= 50 ? '#fbbf24' : '#fb923c'
+  const pbarColor  = actPct === 100 ? 'var(--status-low)' : actPct >= 50 ? 'var(--status-medium)' : 'var(--status-high)'
 
   content.innerHTML = `
     <div class="training-form-page">
@@ -1790,7 +1812,7 @@ async function openFindingDetail(id) {
             <div style="background:var(--raised);border:1px solid var(--border);border-radius:6px;padding:10px 14px;font-size:13px;white-space:pre-wrap">${escHtml(f.observation||'—')}</div>
           </div>
           <div class="form-group">
-            <label class="form-label" style="color:#60a5fa">🎯 ${t('findings_requirementFull')}</label>
+            <label class="form-label" style="color:var(--status-info)">🎯 ${t('findings_requirementFull')}</label>
             <div style="background:var(--raised);border:1px solid var(--border);border-radius:6px;padding:10px 14px;font-size:13px;white-space:pre-wrap">${escHtml(f.requirement||'—')}</div>
           </div>
           <div class="form-group">
@@ -1798,7 +1820,7 @@ async function openFindingDetail(id) {
             <div style="background:var(--raised);border:1px solid var(--border);border-radius:6px;padding:10px 14px;font-size:13px;white-space:pre-wrap">${escHtml(f.impact||'—')}</div>
           </div>
           <div class="form-group">
-            <label class="form-label" style="color:#4ade80">💡 ${t('findings_recommendation')}</label>
+            <label class="form-label" style="color:var(--status-low)">💡 ${t('findings_recommendation')}</label>
             <div style="background:var(--raised);border:1px solid var(--border);border-radius:6px;padding:10px 14px;font-size:13px;white-space:pre-wrap">${escHtml(f.recommendation||'—')}</div>
           </div>
         </div>
@@ -1996,7 +2018,7 @@ async function exportFindingsPdf() {
 function _renderActionsList(actions, findingId, canEdit) {
   if (!actions.length) return `<div style="color:var(--text-subtle);font-size:13px;padding:8px 0">${t('findings_noActions')}</div>`
   return actions.map(a => {
-    const colAct = a.status === 'done' ? '#4ade80' : a.status === 'in_progress' ? '#fbbf24' : '#f87171'
+    const colAct = a.status === 'done' ? 'var(--status-low)' : a.status === 'in_progress' ? 'var(--status-medium)' : 'var(--status-critical)'
     const overdue = a.status !== 'done' && a.dueDate && new Date(a.dueDate) < new Date()
     return `
     <div class="risk-item" style="padding:10px 14px;margin-bottom:8px">
@@ -2005,7 +2027,7 @@ function _renderActionsList(actions, findingId, canEdit) {
           <div style="font-weight:600;font-size:13px;margin-bottom:3px">${escHtml(a.description)}</div>
           <div style="font-size:12px;color:var(--text-subtle)">
             ${t('col_responsible')}: <b>${escHtml(a.responsible||'—')}</b>
-            ${a.dueDate ? `· ${t('col_due')} <span style="color:${overdue?'#f87171':'inherit'}">${escVal(a.dueDate)}${overdue?' ⚠':''}</span>` : ''}
+            ${a.dueDate ? `· ${t('col_due')} <span style="color:${overdue?'var(--status-critical)':'inherit'}">${escVal(a.dueDate)}${overdue?' ⚠':''}</span>` : ''}
           </div>
         </div>
         <div style="display:flex;align-items:center;gap:8px;flex-shrink:0">
@@ -2178,7 +2200,7 @@ async function openFindingForm(id = null) {
               placeholder="${t('findings_observationPlaceholder')}">${escHtml(f?.observation||'')}</textarea>
           </div>
           <div class="form-group">
-            <label class="form-label" style="color:#60a5fa">🎯 ${t('findings_requirementFull')}</label>
+            <label class="form-label" style="color:var(--status-info)">🎯 ${t('findings_requirementFull')}</label>
             <textarea id="fndRequirement" class="form-input" rows="3"
               placeholder="${t('findings_requirementPlaceholder')}">${escHtml(f?.requirement||'')}</textarea>
           </div>
@@ -2188,7 +2210,7 @@ async function openFindingForm(id = null) {
               placeholder="${t('findings_impactPlaceholder')}">${escHtml(f?.impact||'')}</textarea>
           </div>
           <div class="form-group">
-            <label class="form-label" style="color:#4ade80">💡 ${t('findings_recommendation')}</label>
+            <label class="form-label" style="color:var(--status-low)">💡 ${t('findings_recommendation')}</label>
             <textarea id="fndRecommendation" class="form-input" rows="3"
               placeholder="${t('findings_recommendationPlaceholder')}">${escHtml(f?.recommendation||'')}</textarea>
           </div>
@@ -2237,11 +2259,11 @@ async function saveFinding(id) {
   const msg = dom('findingSaveMsg')
   if (r.ok) {
     const saved = await r.json()
-    if (msg) { msg.textContent = id ? t('msg_saved') : t('findings_createdMessage', { ref: saved.ref }); msg.style.color = 'var(--success,#4ade80)'; msg.style.display = '' }
+    if (msg) { msg.textContent = id ? t('msg_saved') : t('findings_createdMessage', { ref: saved.ref }); msg.style.color = 'var(--success,var(--status-low))'; msg.style.display = '' }
     setTimeout(() => { if (id) openFindingDetail(id); else switchReportsMainTab('findings') }, 1000)
   } else {
     const e = await r.json().catch(() => ({}))
-    if (msg) { msg.textContent = t('error') + ': ' + (e.error || r.status); msg.style.color = 'var(--danger-text,#f87171)'; msg.style.display = '' }
+    if (msg) { msg.textContent = t('error') + ': ' + (e.error || r.status); msg.style.color = 'var(--danger-text,var(--status-critical))'; msg.style.display = '' }
   }
 }
 
@@ -2616,10 +2638,10 @@ function removeGuidance()   { dom('guidanceContainer')?.remove() }
 
 // ── SoA ──
 const THEME_COLORS = {
-  Organizational: '#4f8cff',
-  People:         '#a78bfa',
-  Physical:       '#fb923c',
-  Technological:  '#34d399'
+  Organizational: 'var(--status-info-alt)',
+  People:         'var(--status-purple)',
+  Physical:       'var(--status-high)',
+  Technological:  'var(--status-success)'
 }
 // SoA-Status. Stand vorher fest auf Deutsch — in der englischen Oberfläche
 // erschien damit „Nicht begonnen".
@@ -2700,7 +2722,7 @@ function renderSoaContent(container) {
   const tabsHtml = soaFrameworks.map(fw => `
     <button class="soa-fw-tab ${fw.id === soaActiveFramework ? 'active' : ''}"
             data-fw="${escVal(fw.id)}"
-            style="--fw-color:${escVal(fw.color)}">
+            style="--fw-color:${escVal(_soaColor(fw.color))}">
       ${escVal(fw.label)}
     </button>
   `).join('')
@@ -3463,8 +3485,8 @@ async function renderDashboard() {
   if (!container.isConnected) return
 
   const statusLabels = { draft: t('status_draft'), review: t('status_review'), approved: t('status_approved'), archived: t('status_archived') }
-  const statusColors  = { draft: '#888', review: '#f0b429', approved: '#4ade80', archived: '#555' }
-  const riskColors    = { low: '#4ade80', medium: '#f0b429', high: '#fb923c', critical: '#f87171' }
+  const statusColors  = { draft: '#888', review: 'var(--status-warning)', approved: 'var(--status-low)', archived: '#555' }
+  const riskColors    = { low: 'var(--status-low)', medium: 'var(--status-warning)', high: 'var(--status-high)', critical: 'var(--status-critical)' }
 
   // Upcoming events from calendar (next 14 days)
   const now14 = new Date(); now14.setDate(now14.getDate() + 14)
@@ -3478,43 +3500,43 @@ async function renderDashboard() {
     if (data.byStatus?.review > 0)
       alerts.push({ color: 'var(--warning-text)', icon: 'ph-clock', text: t('dash_alert_docsReview', { n: data.byStatus.review }), nav: 'policy' })
     if (MODULE_CONFIG.risk && riskSummary?.byLevel?.critical > 0)
-      alerts.push({ color: '#f87171', icon: 'ph-warning', text: t('dash_alert_riskCritical', { n: riskSummary.byLevel.critical }), nav: 'risk' })
+      alerts.push({ color: 'var(--status-critical)', icon: 'ph-warning', text: t('dash_alert_riskCritical', { n: riskSummary.byLevel.critical }), nav: 'risk' })
     if (MODULE_CONFIG.risk && riskSummary?.byLevel?.high > 0)
-      alerts.push({ color: '#fb923c', icon: 'ph-warning-circle', text: t('dash_alert_riskHigh', { n: riskSummary.byLevel.high }), nav: 'risk' })
+      alerts.push({ color: 'var(--status-high)', icon: 'ph-warning-circle', text: t('dash_alert_riskHigh', { n: riskSummary.byLevel.high }), nav: 'risk' })
     if (MODULE_CONFIG.gdpr && gdprDash?.incidents?.open > 0)
-      alerts.push({ color: '#f87171', icon: 'ph-shield-warning', text: t('dash_alert_breaches', { n: gdprDash.incidents.open }), nav: 'gdpr' })
+      alerts.push({ color: 'var(--status-critical)', icon: 'ph-shield-warning', text: t('dash_alert_breaches', { n: gdprDash.incidents.open }), nav: 'gdpr' })
     if (MODULE_CONFIG.legal && legalSummary?.contracts?.expiring > 0)
-      alerts.push({ color: '#fb923c', icon: 'ph-file-text', text: t('dash_alert_contracts', { n: legalSummary.contracts.expiring }), nav: 'legal' })
+      alerts.push({ color: 'var(--status-high)', icon: 'ph-file-text', text: t('dash_alert_contracts', { n: legalSummary.contracts.expiring }), nav: 'legal' })
     if (MODULE_CONFIG.training && trainSummary?.overdue > 0)
-      alerts.push({ color: '#f87171', icon: 'ph-graduation-cap', text: t('dash_alert_training', { n: trainSummary.overdue }), nav: 'training' })
+      alerts.push({ color: 'var(--status-critical)', icon: 'ph-graduation-cap', text: t('dash_alert_training', { n: trainSummary.overdue }), nav: 'training' })
     if (MODULE_CONFIG.goals && goalsSummary?.overdue > 0)
-      alerts.push({ color: '#fb923c', icon: 'ph-target', text: t('dash_alert_goals', { n: goalsSummary.overdue }), nav: 'goals' })
+      alerts.push({ color: 'var(--status-high)', icon: 'ph-target', text: t('dash_alert_goals', { n: goalsSummary.overdue }), nav: 'goals' })
     if (MODULE_CONFIG.assets && assetSummary?.endOfLifeSoon > 0)
-      alerts.push({ color: '#f0b429', icon: 'ph-warning', text: t('dash_alert_eol', { n: assetSummary.endOfLifeSoon }), nav: 'assets' })
+      alerts.push({ color: 'var(--status-warning)', icon: 'ph-warning', text: t('dash_alert_eol', { n: assetSummary.endOfLifeSoon }), nav: 'assets' })
     if (MODULE_CONFIG.assets && assetSummary?.criticalUnclassified > 0)
-      alerts.push({ color: '#fb923c', icon: 'ph-buildings', text: t('dash_alert_unclassified', { n: assetSummary.criticalUnclassified }), nav: 'assets' })
+      alerts.push({ color: 'var(--status-high)', icon: 'ph-buildings', text: t('dash_alert_unclassified', { n: assetSummary.criticalUnclassified }), nav: 'assets' })
     if (MODULE_CONFIG.assets && assetSummary?.protectionUnassessed > 0)
-      alerts.push({ color: '#fb923c', icon: 'ph-shield-star', text: t('dash_alert_protection', { n: assetSummary.protectionUnassessed }), nav: 'assets' })
+      alerts.push({ color: 'var(--status-high)', icon: 'ph-shield-star', text: t('dash_alert_protection', { n: assetSummary.protectionUnassessed }), nav: 'assets' })
     if (nis2Deadlines?.overdue > 0)
-      alerts.push({ color: '#f87171', icon: 'ph-warning-octagon', text: t('dash_alert_nis2Overdue', { n: nis2Deadlines.overdue }), nav: 'nis2' })
+      alerts.push({ color: 'var(--status-critical)', icon: 'ph-warning-octagon', text: t('dash_alert_nis2Overdue', { n: nis2Deadlines.overdue }), nav: 'nis2' })
     if (nis2Deadlines?.dueSoon > 0)
-      alerts.push({ color: '#f0b429', icon: 'ph-timer', text: t('dash_alert_nis2Soon', { n: nis2Deadlines.dueSoon }), nav: 'nis2' })
+      alerts.push({ color: 'var(--status-warning)', icon: 'ph-timer', text: t('dash_alert_nis2Soon', { n: nis2Deadlines.dueSoon }), nav: 'nis2' })
     if (nis2Summary?.criticalOpen > 0)
-      alerts.push({ color: '#fb923c', icon: 'ph-shield-star', text: t('dash_alert_nis2Critical', { n: nis2Summary.criticalOpen }), nav: 'nis2' })
+      alerts.push({ color: 'var(--status-high)', icon: 'ph-shield-star', text: t('dash_alert_nis2Critical', { n: nis2Summary.criticalOpen }), nav: 'nis2' })
     if (MODULE_CONFIG.governance && govSummary?.actions?.overdue > 0)
-      alerts.push({ color: '#f87171', icon: 'ph-chalkboard-teacher', text: t('dash_alert_govOverdue', { n: govSummary.actions.overdue }), nav: 'governance' })
+      alerts.push({ color: 'var(--status-critical)', icon: 'ph-chalkboard-teacher', text: t('dash_alert_govOverdue', { n: govSummary.actions.overdue }), nav: 'governance' })
     if (MODULE_CONFIG.governance && govSummary?.actions?.critical > 0)
-      alerts.push({ color: '#fb923c', icon: 'ph-chalkboard-teacher', text: t('dash_alert_govCritical', { n: govSummary.actions.critical }), nav: 'governance' })
+      alerts.push({ color: 'var(--status-high)', icon: 'ph-chalkboard-teacher', text: t('dash_alert_govCritical', { n: govSummary.actions.critical }), nav: 'governance' })
     if (MODULE_CONFIG.bcm && bcmSummary?.plans?.overdueTest > 0)
-      alerts.push({ color: '#f87171', icon: 'ph-heartbeat', text: t('dash_alert_bcmTests', { n: bcmSummary.plans.overdueTest }), nav: 'bcm' })
+      alerts.push({ color: 'var(--status-critical)', icon: 'ph-heartbeat', text: t('dash_alert_bcmTests', { n: bcmSummary.plans.overdueTest }), nav: 'bcm' })
     if (MODULE_CONFIG.suppliers && supplierSummary?.overdueAudits > 0)
-      alerts.push({ color: '#f87171', icon: 'ph-truck', text: t('dash_alert_supplierAudits', { n: supplierSummary.overdueAudits }), nav: 'suppliers' })
+      alerts.push({ color: 'var(--status-critical)', icon: 'ph-truck', text: t('dash_alert_supplierAudits', { n: supplierSummary.overdueAudits }), nav: 'suppliers' })
     if (findingsSummary?.byStatus?.open > 0)
-      alerts.push({ color: '#fb923c', icon: 'ph-magnifying-glass', text: t('dash_alert_findingsOpen', { n: findingsSummary.byStatus.open }), nav: 'reports' })
+      alerts.push({ color: 'var(--status-high)', icon: 'ph-magnifying-glass', text: t('dash_alert_findingsOpen', { n: findingsSummary.byStatus.open }), nav: 'reports' })
     if (findingsSummary?.overdueActions > 0)
-      alerts.push({ color: '#f87171', icon: 'ph-magnifying-glass', text: t('dash_alert_findingActions', { n: findingsSummary.overdueActions }), nav: 'reports' })
+      alerts.push({ color: 'var(--status-critical)', icon: 'ph-magnifying-glass', text: t('dash_alert_findingActions', { n: findingsSummary.overdueActions }), nav: 'reports' })
     if (reviewPending?.length > 0)
-      alerts.push({ color: '#f59e0b', icon: 'ph-shield-warning', text: t('dash_scanRisksPending', { count: reviewPending.length }), nav: 'risk' })
+      alerts.push({ color: 'var(--status-amber)', icon: 'ph-shield-warning', text: t('dash_scanRisksPending', { count: reviewPending.length }), nav: 'risk' })
     if (alerts.length === 0) return '<p class="dash-empty" style="color:var(--success-text)"><i class="ph ph-check-circle"></i> ' + t('dash_noIssues') + '</p>'
     return alerts.map(a => `<div class="dash-alert dash-link" data-nav="${escVal(a.nav)}" style="border-left:3px solid ${a.color};padding:6px 10px;margin-bottom:6px;background:var(--surface);border-radius:var(--radius-sm);cursor:pointer;display:flex;align-items:center;gap:8px">
       <i class="ph ${a.icon}" style="color:${a.color};font-size:1rem"></i>
@@ -3564,11 +3586,11 @@ async function renderDashboard() {
         <div class="kpi-label">${t('dash_totalRisks')}</div>
       </div>
       <div class="dash-card kpi dash-link" data-nav="risk">
-        <div class="kpi-value" style="color:#f87171">${riskSummary?.byLevel?.critical || 0}</div>
+        <div class="kpi-value" style="color:var(--status-critical)">${riskSummary?.byLevel?.critical || 0}</div>
         <div class="kpi-label">${t('dash_critical')}</div>
       </div>
       <div class="dash-card kpi dash-link" data-nav="risk">
-        <div class="kpi-value" style="color:#fb923c">${riskSummary?.byLevel?.high || 0}</div>
+        <div class="kpi-value" style="color:var(--status-high)">${riskSummary?.byLevel?.high || 0}</div>
         <div class="kpi-label">${t('dash_high')}</div>
       </div>
       <div class="dash-card kpi dash-link" data-nav="risk">
@@ -3586,7 +3608,7 @@ async function renderDashboard() {
         <div class="kpi-label">${t('dash_vvt')}</div>
       </div>
       <div class="dash-card kpi dash-link" data-nav="gdpr">
-        <div class="kpi-value" style="color:${(gdprDash?.incidents?.open||0)>0?'#f87171':'var(--success-text)'}">${gdprDash?.incidents?.open || 0}</div>
+        <div class="kpi-value" style="color:${(gdprDash?.incidents?.open||0)>0?'var(--status-critical)':'var(--success-text)'}">${gdprDash?.incidents?.open || 0}</div>
         <div class="kpi-label">${t('dash_breaches')}</div>
       </div>
       <div class="dash-card kpi dash-link" data-nav="gdpr">
@@ -3608,15 +3630,15 @@ async function renderDashboard() {
         <div class="kpi-label">${t('dash_activeGoals')}</div>
       </div>
       <div class="dash-card kpi dash-link" data-nav="goals">
-        <div class="kpi-value" style="color:#4ade80">${goalsSummary.achieved||0}</div>
+        <div class="kpi-value" style="color:var(--status-low)">${goalsSummary.achieved||0}</div>
         <div class="kpi-label">${t('dash_achieved')}</div>
       </div>
       <div class="dash-card kpi dash-link" data-nav="goals">
-        <div class="kpi-value" style="color:${(goalsSummary.overdue||0)>0?'#f87171':'var(--success-text)'}">${goalsSummary.overdue||0}</div>
+        <div class="kpi-value" style="color:${(goalsSummary.overdue||0)>0?'var(--status-critical)':'var(--success-text)'}">${goalsSummary.overdue||0}</div>
         <div class="kpi-label">${t('dash_overdue')}</div>
       </div>
       <div class="dash-card kpi dash-link" data-nav="goals">
-        <div class="kpi-value" style="color:#60a5fa">${goalsSummary.avgProgress||0}%</div>
+        <div class="kpi-value" style="color:var(--status-info)">${goalsSummary.avgProgress||0}%</div>
         <div class="kpi-label">${t('dash_progress')}</div>
       </div>
     </div>` : ''}
@@ -3630,15 +3652,15 @@ async function renderDashboard() {
         <div class="kpi-label">${t('dash_assets')}</div>
       </div>
       <div class="dash-card kpi dash-link" data-nav="assets">
-        <div class="kpi-value" style="color:#f87171">${assetSummary.byCriticality?.critical || 0}</div>
+        <div class="kpi-value" style="color:var(--status-critical)">${assetSummary.byCriticality?.critical || 0}</div>
         <div class="kpi-label">${t('dash_critical')}</div>
       </div>
       <div class="dash-card kpi dash-link" data-nav="assets">
-        <div class="kpi-value" style="color:#fb923c">${assetSummary.criticalUnclassified || 0}</div>
+        <div class="kpi-value" style="color:var(--status-high)">${assetSummary.criticalUnclassified || 0}</div>
         <div class="kpi-label">${t('dash_unclassifiedCritical')}</div>
       </div>
       <div class="dash-card kpi dash-link" data-nav="assets">
-        <div class="kpi-value" style="color:#f0b429">${assetSummary.endOfLifeSoon || 0}</div>
+        <div class="kpi-value" style="color:var(--status-warning)">${assetSummary.endOfLifeSoon || 0}</div>
         <div class="kpi-label">${t('dash_eol')}</div>
       </div>
     </div>` : ''}
@@ -3652,7 +3674,7 @@ async function renderDashboard() {
         <div class="kpi-label">${t('dash_governance')}</div>
       </div>
       <div class="dash-card kpi dash-link" data-nav="governance">
-        <div class="kpi-value" style="color:${(govSummary.actions?.overdue||0)>0?'#f87171':'var(--success-text)'}">
+        <div class="kpi-value" style="color:${(govSummary.actions?.overdue||0)>0?'var(--status-critical)':'var(--success-text)'}">
           ${govSummary.actions?.overdue || 0}
         </div>
         <div class="kpi-label">${t('findings_overdue')}</div>
@@ -3679,11 +3701,11 @@ async function renderDashboard() {
         <div class="kpi-label">${t('dash_testedPlans')}</div>
       </div>
       <div class="dash-card kpi dash-link" data-nav="bcm">
-        <div class="kpi-value" style="color:#f87171">${bcmSummary.bia?.critical || 0}</div>
+        <div class="kpi-value" style="color:var(--status-critical)">${bcmSummary.bia?.critical || 0}</div>
         <div class="kpi-label">${t('dash_criticalProcesses')}</div>
       </div>
       <div class="dash-card kpi dash-link" data-nav="bcm">
-        <div class="kpi-value" style="color:${(bcmSummary.plans?.overdueTest||0)>0?'#f87171':'var(--success-text)'}">
+        <div class="kpi-value" style="color:${(bcmSummary.plans?.overdueTest||0)>0?'var(--status-critical)':'var(--success-text)'}">
           ${bcmSummary.plans?.overdueTest || 0}
         </div>
         <div class="kpi-label">${t('dash_testsOverdue')}</div>
@@ -3698,11 +3720,11 @@ async function renderDashboard() {
         <div class="kpi-label">${t('suppliers_total')}</div>
       </div>
       <div class="dash-card kpi dash-link" data-nav="suppliers">
-        <div class="kpi-value" style="color:#f87171">${supplierSummary.critical || 0}</div>
+        <div class="kpi-value" style="color:var(--status-critical)">${supplierSummary.critical || 0}</div>
         <div class="kpi-label">${t('dash_critSuppliers')}</div>
       </div>
       <div class="dash-card kpi dash-link" data-nav="suppliers">
-        <div class="kpi-value" style="color:${(supplierSummary.overdueAudits||0)>0?'#f87171':'var(--success-text)'}">
+        <div class="kpi-value" style="color:${(supplierSummary.overdueAudits||0)>0?'var(--status-critical)':'var(--success-text)'}">
           ${supplierSummary.overdueAudits || 0}
         </div>
         <div class="kpi-label">${t('dash_auditsOverdue')}</div>
@@ -3721,15 +3743,15 @@ async function renderDashboard() {
         <div class="kpi-label">${t('audit_kpiTotal')}</div>
       </div>
       <div class="dash-card kpi dash-link" data-nav="audits">
-        <div class="kpi-value" style="color:${(auditSummary.overdue||0)>0?'#f87171':'var(--success-text)'}">${auditSummary.overdue || 0}</div>
+        <div class="kpi-value" style="color:${(auditSummary.overdue||0)>0?'var(--status-critical)':'var(--success-text)'}">${auditSummary.overdue || 0}</div>
         <div class="kpi-label">${t('audit_kpiOverdue')}</div>
       </div>
       <div class="dash-card kpi dash-link" data-nav="audits">
-        <div class="kpi-value" style="color:#60a5fa">${auditSummary.upcoming || 0}</div>
+        <div class="kpi-value" style="color:var(--status-info)">${auditSummary.upcoming || 0}</div>
         <div class="kpi-label">${t('audit_kpiUpcoming')}</div>
       </div>
       <div class="dash-card kpi dash-link" data-nav="audits">
-        <div class="kpi-value" style="color:${(auditSummary.nonconform||0)>0?'#f0b429':'var(--success-text)'}">${auditSummary.nonconform || 0}</div>
+        <div class="kpi-value" style="color:${(auditSummary.nonconform||0)>0?'var(--status-warning)':'var(--success-text)'}">${auditSummary.nonconform || 0}</div>
         <div class="kpi-label">${t('audit_kpiNonconform')}</div>
       </div>
     </div>` : ''}
@@ -3743,19 +3765,19 @@ async function renderDashboard() {
         <div class="kpi-label">${t('findings_total')}</div>
       </div>
       <div class="dash-card kpi dash-link" data-nav="reports">
-        <div class="kpi-value" style="color:${(findingsSummary.byStatus?.open||0)>0?'#fb923c':'var(--success-text)'}">
+        <div class="kpi-value" style="color:${(findingsSummary.byStatus?.open||0)>0?'var(--status-high)':'var(--success-text)'}">
           ${findingsSummary.byStatus?.open || 0}
         </div>
         <div class="kpi-label">${t('findings_open')}</div>
       </div>
       <div class="dash-card kpi dash-link" data-nav="reports">
-        <div class="kpi-value" style="color:${(findingsSummary.bySeverity?.critical||0)>0?'#f87171':(findingsSummary.bySeverity?.high||0)>0?'#fb923c':'var(--success-text)'}">
+        <div class="kpi-value" style="color:${(findingsSummary.bySeverity?.critical||0)>0?'var(--status-critical)':(findingsSummary.bySeverity?.high||0)>0?'var(--status-high)':'var(--success-text)'}">
           ${(findingsSummary.bySeverity?.critical||0) + (findingsSummary.bySeverity?.high||0)}
         </div>
         <div class="kpi-label">${t('dash_criticalHigh')}</div>
       </div>
       <div class="dash-card kpi dash-link" data-nav="reports">
-        <div class="kpi-value" style="color:${(findingsSummary.overdueActions||0)>0?'#f87171':'var(--success-text)'}">
+        <div class="kpi-value" style="color:${(findingsSummary.overdueActions||0)>0?'var(--status-critical)':'var(--success-text)'}">
           ${findingsSummary.overdueActions || 0}
         </div>
         <div class="kpi-label">${t('findings_overdue')}</div>
@@ -3771,7 +3793,7 @@ async function renderDashboard() {
         <div class="kpi-label">${t('ack_activeDistributions')}</div>
       </div>
       <div class="dash-card kpi dash-link" data-nav="policy-acks">
-        <div class="kpi-value" style="color:${(ackSummary.pendingAcks||0)>0?'#fbbf24':'var(--success-text)'}">
+        <div class="kpi-value" style="color:${(ackSummary.pendingAcks||0)>0?'var(--status-medium)':'var(--success-text)'}">
           ${ackSummary.pendingAcks || 0}
         </div>
         <div class="kpi-label">${t('ack_pendingAcknowledgements')}</div>
@@ -3788,7 +3810,7 @@ async function renderDashboard() {
         <div class="kpi-label">${t('dash_contracts')}</div>
       </div>
       <div class="dash-card kpi dash-link" data-nav="legal">
-        <div class="kpi-value" style="color:${(legalSummary?.contracts?.expiring||0)>0?'#fb923c':'var(--success-text)'}">${legalSummary?.contracts?.expiring || 0}</div>
+        <div class="kpi-value" style="color:${(legalSummary?.contracts?.expiring||0)>0?'var(--status-high)':'var(--success-text)'}">${legalSummary?.contracts?.expiring || 0}</div>
         <div class="kpi-label">${t('dash_expiring')}</div>
       </div>` : ''}
       ${MODULE_CONFIG.training ? `
@@ -3797,7 +3819,7 @@ async function renderDashboard() {
         <div class="kpi-label">${t('dash_training')}</div>
       </div>
       <div class="dash-card kpi dash-link" data-nav="training">
-        <div class="kpi-value" style="color:${(trainSummary?.overdue||0)>0?'#f87171':'var(--success-text)'}">${trainSummary?.overdue || 0}</div>
+        <div class="kpi-value" style="color:${(trainSummary?.overdue||0)>0?'var(--status-critical)':'var(--success-text)'}">${trainSummary?.overdue || 0}</div>
         <div class="kpi-label">${t('dash_overdueTraining')}</div>
       </div>` : ''}
     </div>` : ''}
@@ -3809,9 +3831,9 @@ async function renderDashboard() {
       <div class="fw-summary-grid">
         ${Object.values(soaSummary).map(fw => `
           <div class="fw-summary-item dash-link" data-nav="soa" data-fw="${escHtml(fw.framework)}" title="${t('risk_openBtn')} ${escHtml(fw.label)}" style="cursor:pointer">
-            <span class="fw-label" style="color:${escVal(fw.color)}">${escVal(fw.label)}</span>
+            <span class="fw-label" style="color:${escVal(_soaColor(fw.color))}">${escVal(fw.label)}</span>
             <div class="fw-bar-track">
-              <div class="fw-bar-fill" style="width:${fw.implementationRate}%; background:${escVal(fw.color)}"></div>
+              <div class="fw-bar-fill" style="width:${fw.implementationRate}%; background:${escVal(_soaColor(fw.color))}"></div>
             </div>
             <span class="fw-rate">${fw.implementationRate}%</span>
           </div>
@@ -4583,7 +4605,7 @@ async function renderAdminOrgTab() {
         <p id="navOrderSaveMsg" style="margin-top:8px;font-size:13px;display:none"></p>
       </div>
 
-      <p id="orgSaveMsg" style="margin-top:10px;font-size:13px;color:var(--success,#4ade80);display:none"></p>
+      <p id="orgSaveMsg" style="margin-top:10px;font-size:13px;color:var(--success,var(--status-low));display:none"></p>
 
       <div class="org-section" style="margin-top:20px;border-top:1px solid var(--border);padding-top:16px">
         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
@@ -4702,7 +4724,7 @@ function orgLogoBoxHtml(logo) {
     ? `<img src="/branding/logo?v=${encodeURIComponent(logo.updatedAt || '')}" alt="" style="max-height:56px;max-width:220px;background:#fff;padding:6px;border-radius:6px;border:1px solid var(--border)">`
     : ''
   const note = !logo.set
-    ? `<div style="color:var(--warning-text,#f59e0b);font-size:13px;margin:6px 0"><i class="ph ph-warning"></i> ${t(logo.required ? 'org_logoRequired' : 'org_logoNone')}</div>`
+    ? `<div style="color:var(--warning-text,var(--status-amber));font-size:13px;margin:6px 0"><i class="ph ph-warning"></i> ${t(logo.required ? 'org_logoRequired' : 'org_logoNone')}</div>`
     : (logo.demo ? `<div style="color:var(--text-subtle);font-size:13px;margin:6px 0">${t('org_logoDemo')}</div>` : '')
   return `${preview}${note}
     <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px">
@@ -4798,11 +4820,11 @@ async function saveOrgSettings() {
   })
   const msg = document.getElementById('orgSaveMsg')
   if (res.ok) {
-    msg.textContent = t('msg_saved'); msg.style.color = 'var(--success,#4ade80)'; msg.style.display = ''
+    msg.textContent = t('msg_saved'); msg.style.color = 'var(--success,var(--status-low))'; msg.style.display = ''
     setTimeout(() => { msg.style.display = 'none' }, 3000)
   } else {
     const e = await res.json().catch(() => ({}))
-    msg.textContent = e.error || t('err_saveFailed'); msg.style.color = 'var(--danger-text,#f87171)'; msg.style.display = ''
+    msg.textContent = e.error || t('err_saveFailed'); msg.style.color = 'var(--danger-text,var(--status-critical))'; msg.style.display = ''
   }
 }
 
@@ -4810,7 +4832,7 @@ async function saveLangConfig() {
   const available = LANGUAGES.listedCodes().filter(c => document.getElementById('langAvail_'+c)?.checked)
   if (available.length === 0) {
     const msg = document.getElementById('langConfigMsg')
-    msg.textContent = t('admin_langMinOne'); msg.style.color = 'var(--danger-text,#f87171)'; msg.style.display = ''
+    msg.textContent = t('admin_langMinOne'); msg.style.color = 'var(--danger-text,var(--status-critical))'; msg.style.display = ''
     setTimeout(() => { msg.style.display = 'none' }, 3000)
     return
   }
@@ -4825,9 +4847,9 @@ async function saveLangConfig() {
   msg.style.display = ''
   if (res.ok) {
     _langConfig = { available, default: defaultLang }
-    msg.textContent = t('admin_langSaved'); msg.style.color = 'var(--success,#4ade80)'
+    msg.textContent = t('admin_langSaved'); msg.style.color = 'var(--success,var(--status-low))'
   } else {
-    msg.textContent = t('err_saveFailed'); msg.style.color = 'var(--danger-text,#f87171)'
+    msg.textContent = t('err_saveFailed'); msg.style.color = 'var(--danger-text,var(--status-critical))'
   }
   setTimeout(() => { msg.style.display = 'none' }, 3000)
 }
@@ -4843,11 +4865,11 @@ async function saveSecuritySettings() {
   msg.style.display = ''
   if (res.ok) {
     msg.textContent = require2FA ? t('org_2faEnabled') : t('org_2faDisabled')
-    msg.style.color = 'var(--success,#4ade80)'
+    msg.style.color = 'var(--success,var(--status-low))'
   } else {
     const data = await res.json().catch(() => ({}))
     msg.textContent = data.code === 'ENFORCE_2FA_SELF' ? t('org_2faSelfBlocked', { n: data.usersWithout2FA ?? '?' }) : t('err_saveFailed')
-    msg.style.color = 'var(--danger-text,#f87171)'
+    msg.style.color = 'var(--danger-text,var(--status-critical))'
     if (data.code === 'ENFORCE_2FA_SELF') { const cb = document.getElementById('org2FAEnforce'); if (cb) cb.checked = false; setTimeout(() => { msg.style.display = 'none' }, 12000); return }
   }
   setTimeout(() => { msg.style.display = 'none' }, 3000)
@@ -4865,10 +4887,10 @@ async function saveSplashSettings() {
   msg.style.display = ''
   if (res.ok) {
     msg.textContent = t('org_splashSaved')
-    msg.style.color = 'var(--success,#4ade80)'
+    msg.style.color = 'var(--success,var(--status-low))'
   } else {
     msg.textContent = t('err_saveFailed')
-    msg.style.color = 'var(--danger-text,#f87171)'
+    msg.style.color = 'var(--danger-text,var(--status-critical))'
   }
   setTimeout(() => { msg.style.display = 'none' }, 3000)
 }
@@ -4959,12 +4981,12 @@ async function saveNavOrder() {
   msg.style.display = ''
   if (res.ok) {
     msg.textContent = t('org_orderSaved')
-    msg.style.color = 'var(--success,#4ade80)'
+    msg.style.color = 'var(--success,var(--status-low))'
     // live update nav
     populateSectionNav()
   } else {
     msg.textContent = t('err_saveFailed')
-    msg.style.color = 'var(--danger-text,#f87171)'
+    msg.style.color = 'var(--danger-text,var(--status-critical))'
   }
   setTimeout(() => { msg.style.display = 'none' }, 4000)
 }
@@ -5009,10 +5031,10 @@ async function saveSmtpSettings() {
   msg.style.display = ''
   if (res.ok) {
     msg.textContent = t('org_smtpSaved')
-    msg.style.color = 'var(--success,#4ade80)'
+    msg.style.color = 'var(--success,var(--status-low))'
   } else {
     msg.textContent = t('err_saveFailed')
-    msg.style.color = 'var(--danger-text,#f87171)'
+    msg.style.color = 'var(--danger-text,var(--status-critical))'
   }
   setTimeout(() => { msg.style.display = 'none' }, 3000)
 }
@@ -5027,7 +5049,7 @@ async function sendTestMail() {
   const to = document.getElementById('orgCisoEmail')?.value.trim()
   if (!to) {
     msg.textContent = t('org_cisoEmailMissing')
-    msg.style.color = 'var(--danger-text,#f87171)'
+    msg.style.color = 'var(--danger-text,var(--status-critical))'
     return
   }
   const res = await fetch('/admin/email/test', {
@@ -5037,11 +5059,11 @@ async function sendTestMail() {
   })
   if (res.ok) {
     msg.textContent = t('org_testMailSent').replace('{email}', to)
-    msg.style.color = 'var(--success,#4ade80)'
+    msg.style.color = 'var(--success,var(--status-low))'
   } else {
     const e = await res.json().catch(() => ({}))
     msg.textContent = `${t('error')}: ${e.error || t('org_smtpConnectionFailed')}`
-    msg.style.color = 'var(--danger-text,#f87171)'
+    msg.style.color = 'var(--danger-text,var(--status-critical))'
   }
   setTimeout(() => { msg.style.display = 'none' }, 5000)
 }
@@ -5073,10 +5095,10 @@ async function saveWebdavSettings() {
   msg.style.display = ''
   if (res.ok) {
     msg.textContent = t('org_webdavSaved')
-    msg.style.color = 'var(--success,#4ade80)'
+    msg.style.color = 'var(--success,var(--status-low))'
   } else {
     msg.textContent = t('err_saveFailed')
-    msg.style.color = 'var(--danger-text,#f87171)'
+    msg.style.color = 'var(--danger-text,var(--status-critical))'
   }
   setTimeout(() => { msg.style.display = 'none' }, 3000)
 }
@@ -5095,10 +5117,10 @@ async function testWebdavConnection() {
   const result = await res.json().catch(() => ({}))
   if (res.ok && result.ok) {
     msg.textContent = t('org_webdavTestSuccess')
-    msg.style.color = 'var(--success,#4ade80)'
+    msg.style.color = 'var(--success,var(--status-low))'
   } else {
     msg.textContent = `${t('org_webdavTestFailed')}${result.error ? ': ' + result.error : ''}`
-    msg.style.color = 'var(--danger-text,#f87171)'
+    msg.style.color = 'var(--danger-text,var(--status-critical))'
   }
   setTimeout(() => { msg.style.display = 'none' }, 5000)
 }
@@ -5127,10 +5149,10 @@ async function saveEmailSettings() {
   msg.style.display = ''
   if (res.ok) {
     msg.textContent = t('org_emailSaved')
-    msg.style.color = 'var(--success,#4ade80)'
+    msg.style.color = 'var(--success,var(--status-low))'
   } else {
     msg.textContent = t('err_saveFailed')
-    msg.style.color = 'var(--danger-text,#f87171)'
+    msg.style.color = 'var(--danger-text,var(--status-critical))'
   }
   setTimeout(() => { msg.style.display = 'none' }, 3000)
 }
@@ -5268,10 +5290,10 @@ async function renderAdminMaintenanceTab() {
       </div>
 
       <!-- ── Production transition notice ── -->
-      <div id="productionHintBox" style="display:none;margin-bottom:20px;padding:16px 20px;border-radius:8px;border:2px solid #f59e0b;background:rgba(245,158,11,.08);">
+      <div id="productionHintBox" style="display:none;margin-bottom:20px;padding:16px 20px;border-radius:8px;border:2px solid var(--status-amber);background:rgba(245,158,11,.08);">
         <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
-          <i class="ph ph-warning" style="color:#f59e0b;font-size:20px;flex-shrink:0"></i>
-          <strong style="color:#f59e0b;font-size:15px;">${t('maint_productionRestartTitle')}</strong>
+          <i class="ph ph-warning" style="color:var(--status-amber);font-size:20px;flex-shrink:0"></i>
+          <strong style="color:var(--status-amber);font-size:15px;">${t('maint_productionRestartTitle')}</strong>
         </div>
         <p style="margin:0 0 10px;font-size:13px;color:var(--text);">
           ${t('maint_productionRestartDesc')}
@@ -5424,11 +5446,11 @@ async function renderAdminMaintenanceTab() {
       </div>
 
       <div class="maintenance-section" style="margin-top:24px;border-top:1px solid var(--border);padding-top:20px">
-        <h4 class="org-section-title" style="color:#e74c3c"><i class="ph ph-arrow-counter-clockwise"></i> ${t('maint_demoResetTitle')}</h4>
+        <h4 class="org-section-title" style="color:var(--status-incident-text)"><i class="ph ph-arrow-counter-clockwise"></i> ${t('maint_demoResetTitle')}</h4>
         <p class="settings-desc">
           ${t('maint_demoResetDesc')}
         </p>
-        <button class="btn" style="background:rgba(231,76,60,.15);border-color:#e74c3c;color:#e74c3c"
+        <button class="btn" style="background:rgba(231,76,60,.15);border-color:var(--status-incident-text);color:var(--status-incident-text)"
                 onclick="triggerDemoReset()" id="btnDemoReset">
           <i class="ph ph-trash"></i> ${t('maint_demoReset')}
         </button>
@@ -5524,7 +5546,7 @@ async function triggerExport() {
 function updateHowToHtml(data) {
   if (!data || !data.installType) return ''
   const type = ['docker', 'git', 'archive'].includes(data.installType) ? data.installType : 'archive'
-  const git = type === 'git' ? `<div style="margin-top:8px;color:var(--warning-text,#f0b429)"><i class="ph ph-warning"></i> ${t('maint_updateGitWarn')}</div>` : ''
+  const git = type === 'git' ? `<div style="margin-top:8px;color:var(--warning-text,var(--status-warning))"><i class="ph ph-warning"></i> ${t('maint_updateGitWarn')}</div>` : ''
   const last = data.lastBackup ? `<div style="margin-top:6px;color:var(--text-subtle)">${t('maint_updateLastBackup')}: ${escHtml(new Date(data.lastBackup.at).toLocaleString())}</div>` : ''
   return `<div style="margin-top:10px;font-size:12.5px">
     <div>${t('maint_updateHowTo_' + type)}</div>
@@ -5544,14 +5566,14 @@ async function runUpdateCheck(force = true) {
     const res = await fetch(`/admin/update-check?force=${force}`, { headers: apiHeaders('admin') })
     const data = await res.json()
     if (!res.ok || !data.ok) {
-      box.innerHTML = `<span style="color:var(--danger-text,#f87171)"><i class="ph ph-warning-circle"></i> ${t('maint_updateCheckFailed')}${data.error ? ': ' + escHtml(data.error) : ''}</span>`
+      box.innerHTML = `<span style="color:var(--danger-text,var(--status-critical))"><i class="ph ph-warning-circle"></i> ${t('maint_updateCheckFailed')}${data.error ? ': ' + escHtml(data.error) : ''}</span>`
     } else if (data.updateAvailable) {
-      box.innerHTML = `<span style="color:var(--warning-text,#f0b429)"><i class="ph ph-arrow-circle-up"></i> ${t('maint_updateAvailable')} <strong>${escHtml(data.latestVersion)}</strong> (${t('maint_currentVersion')}: ${escHtml(data.currentVersion)}) — <a href="${escHtml(safeUrl(data.releaseUrl))}" target="_blank" rel="noopener noreferrer">${t('maint_updateViewRelease')}</a></span>` + updateHowToHtml(data)
+      box.innerHTML = `<span style="color:var(--warning-text,var(--status-warning))"><i class="ph ph-arrow-circle-up"></i> ${t('maint_updateAvailable')} <strong>${escHtml(data.latestVersion)}</strong> (${t('maint_currentVersion')}: ${escHtml(data.currentVersion)}) — <a href="${escHtml(safeUrl(data.releaseUrl))}" target="_blank" rel="noopener noreferrer">${t('maint_updateViewRelease')}</a></span>` + updateHowToHtml(data)
     } else {
-      box.innerHTML = `<span style="color:var(--success,#4ade80)"><i class="ph ph-check-circle"></i> ${t('maint_updateUpToDate')} (${escHtml(data.currentVersion)})</span>` + updateHowToHtml(data)
+      box.innerHTML = `<span style="color:var(--success,var(--status-low))"><i class="ph ph-check-circle"></i> ${t('maint_updateUpToDate')} (${escHtml(data.currentVersion)})</span>` + updateHowToHtml(data)
     }
   } catch (e) {
-    box.innerHTML = `<span style="color:var(--danger-text,#f87171)"><i class="ph ph-warning-circle"></i> ${t('maint_updateCheckFailed')}: ${escHtml(e.message)}</span>`
+    box.innerHTML = `<span style="color:var(--danger-text,var(--status-critical))"><i class="ph ph-warning-circle"></i> ${t('maint_updateCheckFailed')}: ${escHtml(e.message)}</span>`
   }
   if (btn) { btn.disabled = false; btn.innerHTML = `<i class="ph ph-magnifying-glass"></i> ${t('maint_updateCheckButton')}` }
 }
@@ -5567,7 +5589,7 @@ async function runCleanup() {
   if (res.ok) {
     const data = await res.json()
     msg.style.display = ''
-    msg.style.color = 'var(--success,#4ade80)'
+    msg.style.color = 'var(--success,var(--status-low))'
     msg.textContent = data.removed.length
       ? `${data.removed.length} file(s) removed: ${data.removed.join(', ')}`
       : t('admin_noOrphans')
@@ -5586,7 +5608,7 @@ async function _loadStorageBackendInfo() {
     const { backend, restartPending } = await res.json()
     const NAMES = { json: null, sqlite: 'SQLite', mariadb: 'MariaDB', mysql: 'MariaDB', postgres: 'PostgreSQL', pg: 'PostgreSQL' }
     const label = backend === 'json' ? t('admin_backendJson') : (NAMES[backend] || String(backend))
-    box.innerHTML  = `<i class="ph ph-check-circle" style="color:#4ade80;margin-right:6px"></i>
+    box.innerHTML  = `<i class="ph ph-check-circle" style="color:var(--status-low);margin-right:6px"></i>
       <strong>${t('admin_activeBackend')}</strong> <code>${escHtml(label)}</code>`
     if (hint) hint.style.display = restartPending ? '' : 'none'
   } catch {
@@ -5622,12 +5644,12 @@ async function refreshAiStatus() {
     const st    = stRes.ok ? await stRes.json() : {}
 
     const enabledBadge = cfg.aiEnabled !== false
-      ? `<span style="background:rgba(74,222,128,.12);color:#4ade80;border:1px solid rgba(74,222,128,.3);border-radius:20px;padding:2px 10px;font-size:12px;font-weight:600;">✓ ${t('ui_enabled')}</span>`
+      ? `<span style="background:rgba(74,222,128,.12);color:var(--status-low);border:1px solid rgba(74,222,128,.3);border-radius:20px;padding:2px 10px;font-size:12px;font-weight:600;">✓ ${t('ui_enabled')}</span>`
       : `<span style="background:rgba(255,255,255,.05);color:var(--text-subtle);border:1px solid var(--border);border-radius:20px;padding:2px 10px;font-size:12px;font-weight:600;">${t('ui_disabled')}</span>`
 
     const ollamaBadge = st.ollama
-      ? `<span style="background:rgba(74,222,128,.12);color:#4ade80;border:1px solid rgba(74,222,128,.3);border-radius:20px;padding:2px 10px;font-size:12px;font-weight:600;margin-left:8px;">⬤ ${t('ai_ollamaOnline')}</span>`
-      : `<span style="background:rgba(239,68,68,.1);color:#f87171;border:1px solid rgba(239,68,68,.3);border-radius:20px;padding:2px 10px;font-size:12px;font-weight:600;margin-left:8px;">⬤ ${t('ai_ollamaOffline')}</span>`
+      ? `<span style="background:rgba(74,222,128,.12);color:var(--status-low);border:1px solid rgba(74,222,128,.3);border-radius:20px;padding:2px 10px;font-size:12px;font-weight:600;margin-left:8px;">⬤ ${t('ai_ollamaOnline')}</span>`
+      : `<span style="background:rgba(239,68,68,.1);color:var(--status-critical);border:1px solid rgba(239,68,68,.3);border-radius:20px;padding:2px 10px;font-size:12px;font-weight:600;margin-left:8px;">⬤ ${t('ai_ollamaOffline')}</span>`
 
     const modeBadge = st.mode === 'semantic'
       ? `<span style="background:rgba(168,85,247,.15);color:#a855f7;border:1px solid rgba(168,85,247,.3);border-radius:20px;padding:2px 10px;font-size:12px;font-weight:600;margin-left:8px;">${t('ai_semanticActive')}</span>`
@@ -5702,16 +5724,16 @@ async function triggerReindex() {
     const data = await res.json()
     msg.style.display = ''
     if (res.ok) {
-      msg.style.color = 'var(--success,#4ade80)'
+      msg.style.color = 'var(--success,var(--status-low))'
       msg.textContent = `${data.indexed} documents indexed, ${data.skipped} skipped.`
     } else {
-      msg.style.color = 'var(--danger-text,#f87171)'
+      msg.style.color = 'var(--danger-text,var(--status-critical))'
       msg.textContent = data.error || t('admin_reindexFailed')
     }
     refreshAiStatus()
   } catch {
     msg.style.display = ''
-    msg.style.color = 'var(--danger-text,#f87171)'
+    msg.style.color = 'var(--danger-text,var(--status-critical))'
     msg.textContent = t('admin_reindexError')
   }
   btn.disabled = false
@@ -5803,13 +5825,13 @@ function askDemoResetConfirmation() {
     const lines = String(t('admin_resetPrompt')).split('\n').map(l => `<p style="margin:0 0 8px">${escHtml(l)}</p>`).join('')
     showModal(id, `
       <div style="padding:20px 22px">
-        <h3 style="margin:0 0 12px;color:#e74c3c"><i class="ph ph-warning-octagon"></i> ${escHtml(t('maint_demoResetTitle'))}</h3>
+        <h3 style="margin:0 0 12px;color:var(--status-incident-text)"><i class="ph ph-warning-octagon"></i> ${escHtml(t('maint_demoResetTitle'))}</h3>
         ${lines}
         <p style="margin:12px 0;padding:10px 12px;background:rgba(46,160,67,.12);border:1px solid rgba(46,160,67,.5);border-radius:6px;font-size:13px">💾 ${escHtml(t('guide_demoReset_backup'))}</p>
         <input id="demoResetConfirmInput" type="text" autocomplete="off" spellcheck="false" style="width:100%;box-sizing:border-box;margin:6px 0 14px">
         <div style="display:flex;gap:10px;justify-content:flex-end">
           <button class="btn" id="demoResetConfirmCancel" type="button">${escHtml(t('cancel'))}</button>
-          <button class="btn" id="demoResetConfirmGo" type="button" disabled style="background:rgba(231,76,60,.15);border-color:#e74c3c;color:#e74c3c">${escHtml(t('admin_demoResetBtn'))}</button>
+          <button class="btn" id="demoResetConfirmGo" type="button" disabled style="background:rgba(231,76,60,.15);border-color:var(--status-incident-text);color:var(--status-incident-text)">${escHtml(t('admin_demoResetBtn'))}</button>
         </div>
       </div>`, 520)
     const overlay = document.getElementById(id)
@@ -5847,7 +5869,7 @@ async function triggerDemoReset() {
     if (res.headers.get('X-Demo-Hosting') === 'simulated') {
       btn.disabled = false
       btn.innerHTML = '<i class="ph ph-trash"></i> ' + t('admin_demoResetBtn')
-      msg.style.display = ''; msg.style.color = 'var(--warning, #f59e0b)'; msg.textContent = t('demoHosting_resetSimulated')
+      msg.style.display = ''; msg.style.color = 'var(--warning, var(--status-amber))'; msg.textContent = t('demoHosting_resetSimulated')
       return
     }
     // Trigger bundle file download
@@ -5885,7 +5907,7 @@ async function triggerDemoImport(input) {
     })
     const data = await res.json()
     if (!res.ok) throw new Error(data.error || t('error'))
-    msg.style.display = ''; msg.style.color = 'var(--success,#4ade80)'
+    msg.style.display = ''; msg.style.color = 'var(--success,var(--status-low))'
     msg.textContent = t('admin_importDone')
     setTimeout(() => location.reload(), 1500)
   } catch (e) {
@@ -5936,7 +5958,7 @@ async function renderAdminTrashTab() {
                 <td><strong>${escHtml(item.title || item.id)}</strong></td>
                 <td>${escHtml(item.deletedBy || '—')}</td>
                 <td style="white-space:nowrap">${new Date(item.deletedAt).toLocaleDateString('en-GB')}</td>
-                <td style="color:${daysLeft < 7 ? '#f87171' : 'inherit'}">${daysLeft} ${t('reports_days')}</td>
+                <td style="color:${daysLeft < 7 ? 'var(--status-critical)' : 'inherit'}">${daysLeft} ${t('reports_days')}</td>
                 <td style="display:flex;gap:6px">
                   <button class="btn btn-secondary btn-sm" onclick="restoreTrashItem(${jsArg(item.module)},${jsArg(item.id)},${escHtml(JSON.stringify(item.meta||{}))})">
                     <i class="ph ph-arrow-counter-clockwise"></i> ${t('restore')}
@@ -6098,15 +6120,15 @@ const MODULE_META = [
 ]
 
 const SOA_FW_META = [
-  { id: 'ISO27001', label: 'ISO 27001:2022',          color: '#4f8cff', get desc() { return t('fwdesc_ISO27001') }, norms: ['ISO 27001'] },
-  { id: 'BSI',      label: 'BSI IT-Grundschutz',      color: '#f0b429', get desc() { return t('fwdesc_BSI') }, norms: ['BSI'] },
-  { id: 'NIS2',     label: 'EU NIS2',                 color: '#34d399', get desc() { return t('fwdesc_NIS2') }, norms: ['NIS2'] },
-  { id: 'EUCS',     label: 'EU Cloud (EUCS)',          color: '#a78bfa', get desc() { return t('fwdesc_EUCS') }, norms: ['EUCS'] },
-  { id: 'EUAI',     label: 'EU AI Act',               color: '#fb923c', get desc() { return t('fwdesc_EUAI') }, norms: ['EU AI Act'] },
-  { id: 'ISO9000',  label: 'ISO 9000:2015',           color: '#2dd4bf', get desc() { return t('fwdesc_ISO9000') }, norms: ['ISO 9000'] },
-  { id: 'ISO9001',  label: 'ISO 9001:2015',           color: '#f472b6', get desc() { return t('fwdesc_ISO9001') }, norms: ['ISO 9001'] },
-  { id: 'CRA',      label: 'EU Cyber Resilience Act', color: '#e11d48', get desc() { return t('fwdesc_CRA') }, norms: ['CRA'] },
-  { id: 'CUSTOM',   label: 'Custom Controls',         color: '#64748b', get desc() { return t('fwdesc_CUSTOM') }, norms: [] },
+  { id: 'ISO27001', label: 'ISO 27001:2022',          color: 'var(--status-info-alt)', get desc() { return t('fwdesc_ISO27001') }, norms: ['ISO 27001'] },
+  { id: 'BSI',      label: 'BSI IT-Grundschutz',      color: 'var(--status-warning)', get desc() { return t('fwdesc_BSI') }, norms: ['BSI'] },
+  { id: 'NIS2',     label: 'EU NIS2',                 color: 'var(--status-success)', get desc() { return t('fwdesc_NIS2') }, norms: ['NIS2'] },
+  { id: 'EUCS',     label: 'EU Cloud (EUCS)',          color: 'var(--status-purple)', get desc() { return t('fwdesc_EUCS') }, norms: ['EUCS'] },
+  { id: 'EUAI',     label: 'EU AI Act',               color: 'var(--status-high)', get desc() { return t('fwdesc_EUAI') }, norms: ['EU AI Act'] },
+  { id: 'ISO9000',  label: 'ISO 9000:2015',           color: 'var(--status-teal)', get desc() { return t('fwdesc_ISO9000') }, norms: ['ISO 9000'] },
+  { id: 'ISO9001',  label: 'ISO 9001:2015',           color: 'var(--status-pink)', get desc() { return t('fwdesc_ISO9001') }, norms: ['ISO 9001'] },
+  { id: 'CRA',      label: 'EU Cyber Resilience Act', color: 'var(--status-cra)', get desc() { return t('fwdesc_CRA') }, norms: ['CRA'] },
+  { id: 'CUSTOM',   label: 'Custom Controls',         color: 'var(--status-custom)', get desc() { return t('fwdesc_CUSTOM') }, norms: [] },
 ]
 
 async function renderAdminModulesTab() {
@@ -6176,15 +6198,15 @@ async function renderAdminModulesTab() {
           return `
           <div class="module-card ${enabled ? 'module-card-active' : 'module-card-inactive'}">
             <div class="module-card-header">
-              <i class="ph ph-shield module-card-icon" style="color:${escVal(fw.color)}"></i>
-              <div class="module-card-title" style="color:${escVal(fw.color)}">${escVal(fw.label)}</div>
+              <i class="ph ph-shield module-card-icon" style="color:${escVal(_soaColor(fw.color))}"></i>
+              <div class="module-card-title" style="color:${escVal(_soaColor(fw.color))}">${escVal(fw.label)}</div>
               <label class="module-toggle">
                 <input type="checkbox" data-fw="${fw.id}" ${enabled ? 'checked' : ''} onchange="fwToggleChange(this)">
                 <span class="module-toggle-slider"></span>
               </label>
             </div>
             <p class="module-card-desc">${escHtml(fw.desc)}</p>
-            <div class="module-card-norms">${fw.norms.map(n => `<span class="module-norm-badge" style="border-color:${escVal(fw.color)};color:${escVal(fw.color)}">${n}</span>`).join('')}</div>
+            <div class="module-card-norms">${fw.norms.map(n => `<span class="module-norm-badge" style="border-color:${escVal(_soaColor(fw.color))};color:${escVal(_soaColor(fw.color))}">${n}</span>`).join('')}</div>
             <div class="module-card-status">
               <span class="module-status-dot ${enabled ? 'active' : 'inactive'}"></span>
               ${enabled ? t('modules_active') : t('modules_disabled')}
@@ -6203,8 +6225,8 @@ async function renderAdminModulesTab() {
         return `
         <div class="module-card ${enabled ? 'module-card-active' : 'module-card-inactive'}" data-group="${escVal(g.id)}">
           <div class="module-card-header">
-            <i class="ph ph-shield module-card-icon" style="color:${escVal(g.color)}"></i>
-            <div class="module-card-title" style="color:${escVal(g.color)}">${escVal(g.label)}</div>
+            <i class="ph ph-shield module-card-icon" style="color:${escVal(_soaColor(g.color))}"></i>
+            <div class="module-card-title" style="color:${escVal(_soaColor(g.color))}">${escVal(g.label)}</div>
             <label class="module-toggle">
               <input type="checkbox" data-fw="${escVal(g.id)}" ${enabled ? 'checked' : ''} onchange="fwToggleChange(this)">
               <span class="module-toggle-slider"></span>
@@ -6254,7 +6276,7 @@ async function adminGroupSave(id) {
     const data = await res.json()
     if (!res.ok) return showToast(t('error') + ': ' + (data.error || res.status), 'error')
     const title = card.querySelector('.module-card-title'), icon = card.querySelector('.module-card-icon')
-    title.textContent = data.label; title.style.color = data.color; icon.style.color = data.color
+    title.textContent = data.label; title.style.color = _soaColor(data.color); icon.style.color = _soaColor(data.color)
     card.querySelector('.soa-group-card-edit').style.display = 'none'
     showToast(t('modules_groupSaved'), 'success')
   } catch (e) { showToast(t('err_network') + ': ' + e.message, 'error') }
@@ -6282,7 +6304,7 @@ function fwToggleChange(checkbox) {
     const msg = document.getElementById('modulesSaveMsg')
     if (msg) {
       msg.textContent = t('modules_lastFrameworkWarning')
-      msg.style.color = 'var(--warning-text, #f0b429)'
+      msg.style.color = 'var(--warning-text, var(--status-warning))'
       msg.style.display = ''
       clearTimeout(msg._fwTimer)
       msg._fwTimer = setTimeout(() => { msg.style.display = 'none' }, 4000)
@@ -6329,7 +6351,7 @@ async function saveModuleConfig() {
     MODULE_CONFIG    = { ...MODULE_CONFIG, ...modCfg }
     SOA_FW_CONFIG    = { ...SOA_FW_CONFIG,  ...fwCfg }
     msg.textContent = t('modules_savedUpdating')
-    msg.style.color = 'var(--success,#4ade80)'
+    msg.style.color = 'var(--success,var(--status-low))'
     setTimeout(() => { populateSectionNav(); msg.style.display = 'none' }, 1200)
   } else {
     msg.textContent = t('err_saveFailed')
@@ -6935,7 +6957,7 @@ function renderEntityNode(e) {
       <span class="admin-entity-code picker-id">${escHtml(e.shortCode || '')}</span>
       <div class="admin-entity-actions">
         <button class="btn btn-secondary btn-sm" onclick="adminEditEntity(${escHtml(JSON.stringify(e))})" title="${t('edit')}"><i class="ph ph-pencil"></i></button>
-        ${e.type !== 'holding' ? `<button class="btn btn-sm" style="color:#ef4444;" data-id="${escHtml(e.id)}" data-name="${escHtml(e.name)}" onclick="adminDeleteEntity(this.dataset.id, this.dataset.name)" title="${t('delete')}"><i class="ph ph-trash"></i></button>` : ''}
+        ${e.type !== 'holding' ? `<button class="btn btn-sm" style="color:var(--status-danger);" data-id="${escHtml(e.id)}" data-name="${escHtml(e.name)}" onclick="adminDeleteEntity(this.dataset.id, this.dataset.name)" title="${t('delete')}"><i class="ph ph-trash"></i></button>` : ''}
       </div>
     </div>
     ${e.children && e.children.length > 0 ? `<div class="admin-entity-children">${e.children.map(c => renderEntityNode(c).outerHTML).join('')}</div>` : ''}
@@ -7053,16 +7075,16 @@ const GOAL_CATEGORIES = [
 ]
 const GOAL_STATUSES = [
   { id: 'planned',   label: t('goals_statusPlanned'),   color: '#888' },
-  { id: 'active',    label: t('goals_statusActive'),    color: '#60a5fa' },
-  { id: 'achieved',  label: t('goals_statusAchieved'),  color: '#4ade80' },
-  { id: 'missed',    label: t('goals_statusMissed'),    color: '#f87171' },
+  { id: 'active',    label: t('goals_statusActive'),    color: 'var(--status-info)' },
+  { id: 'achieved',  label: t('goals_statusAchieved'),  color: 'var(--status-low)' },
+  { id: 'missed',    label: t('goals_statusMissed'),    color: 'var(--status-critical)' },
   { id: 'cancelled', label: t('goals_statusCancelled'), color: '#555' }
 ]
 const GOAL_PRIORITIES = [
   { id: 'low',      label: t('goals_priorityLow'),      color: '#888' },
-  { id: 'medium',   label: t('goals_priorityMedium'),   color: '#f0b429' },
-  { id: 'high',     label: t('goals_priorityHigh'),     color: '#fb923c' },
-  { id: 'critical', label: t('goals_priorityCritical'), color: '#f87171' }
+  { id: 'medium',   label: t('goals_priorityMedium'),   color: 'var(--status-warning)' },
+  { id: 'high',     label: t('goals_priorityHigh'),     color: 'var(--status-high)' },
+  { id: 'critical', label: t('goals_priorityCritical'), color: 'var(--status-critical)' }
 ]
 
 let _goalStatusFilter   = ''
@@ -7106,9 +7128,9 @@ async function renderGoals() {
       <!-- KPI-Leiste -->
       <div class="goals-kpi-row">
         <div class="goals-kpi"><span class="goals-kpi-val">${summary.total||0}</span><span class="goals-kpi-lbl">${t('common_total')}</span></div>
-        <div class="goals-kpi"><span class="goals-kpi-val" style="color:#60a5fa">${summary.active||0}</span><span class="goals-kpi-lbl">${t('goals_statusActive')}</span></div>
-        <div class="goals-kpi"><span class="goals-kpi-val" style="color:#4ade80">${summary.achieved||0}</span><span class="goals-kpi-lbl">${t('goals_statusAchieved')}</span></div>
-        <div class="goals-kpi"><span class="goals-kpi-val" style="color:#f87171">${summary.overdue||0}</span><span class="goals-kpi-lbl">${t('reports_overdue')}</span></div>
+        <div class="goals-kpi"><span class="goals-kpi-val" style="color:var(--status-info)">${summary.active||0}</span><span class="goals-kpi-lbl">${t('goals_statusActive')}</span></div>
+        <div class="goals-kpi"><span class="goals-kpi-val" style="color:var(--status-low)">${summary.achieved||0}</span><span class="goals-kpi-lbl">${t('goals_statusAchieved')}</span></div>
+        <div class="goals-kpi"><span class="goals-kpi-val" style="color:var(--status-critical)">${summary.overdue||0}</span><span class="goals-kpi-lbl">${t('reports_overdue')}</span></div>
         <div class="goals-kpi">
           <div class="goals-avg-wrap">
             <span class="goals-kpi-val">${summary.avgProgress||0}%</span>
@@ -7142,7 +7164,7 @@ async function renderGoals() {
                 <strong>${escHtml(g.title)}</strong>
               </div>
               <div class="goals-card-badges">
-                <span class="goals-badge" style="background:${st?.color||'#888'}22;color:${st?.color||'#888'};border:1px solid ${st?.color||'#888'}44">${escHtml(st?.label||g.status)}</span>
+                <span class="goals-badge" style="background:${_themeAlpha(st?.color||'#888', 13)};color:${st?.color||'#888'};border:1px solid ${_themeAlpha(st?.color||'#888', 27)}">${escHtml(st?.label||g.status)}</span>
                 <span class="goals-badge goals-badge-cat">${escHtml(cat?.label||g.category)}</span>
               </div>
             </div>
@@ -7150,13 +7172,13 @@ async function renderGoals() {
             <div class="goals-card-footer">
               <div class="goals-progress-wrap">
                 <div class="goals-progress-bar">
-                  <div class="goals-progress-fill" style="width:${prog}%;background:${prog>=100?'#4ade80':prog>=60?'#60a5fa':'#f0b429'}"></div>
+                  <div class="goals-progress-fill" style="width:${prog}%;background:${prog>=100?'var(--status-low)':prog>=60?'var(--status-info)':'var(--status-warning)'}"></div>
                 </div>
                 <span class="goals-progress-pct">${prog}%</span>
               </div>
               <div class="goals-card-meta">
                 ${g.owner ? `<span><i class="ph ph-user"></i> ${escHtml(g.owner)}</span>` : ''}
-                ${g.targetDate ? `<span style="${isOverdue?'color:#f87171;font-weight:600':''}"><i class="ph ph-calendar-x"></i> ${new Date(g.targetDate).toLocaleDateString('en-GB')}${isOverdue ? ` (${t('reports_overdue').toLowerCase()})` : ''}</span>` : ''}
+                ${g.targetDate ? `<span style="${isOverdue?'color:var(--status-critical);font-weight:600':''}"><i class="ph ph-calendar-x"></i> ${new Date(g.targetDate).toLocaleDateString('en-GB')}${isOverdue ? ` (${t('reports_overdue').toLowerCase()})` : ''}</span>` : ''}
                 ${g.kpis?.length ? `<span><i class="ph ph-chart-line-up"></i> ${g.kpis.length} KPI(s)</span>` : ''}
               </div>
             </div>
@@ -7568,7 +7590,7 @@ async function renderSettingsPanel() {
                 <i class="ph ph-flag"></i> ${escHtml(langLabel(l.code))}
               </button>`
             ).join('')}
-            <span id="langSaveMsg" style="font-size:13px;color:var(--success,#4ade80);display:none"></span>
+            <span id="langSaveMsg" style="font-size:13px;color:var(--success,var(--status-low));display:none"></span>
           </div>
         </div>
 
@@ -7727,7 +7749,7 @@ async function loadTmplManagement() {
         </tr>`).join('')
         el.innerHTML += `
           <div style="margin-top:20px;border-top:1px solid var(--border);padding-top:16px">
-            <h4 style="font-size:.88rem;font-weight:600;color:var(--danger-text,#f87171);margin:0 0 6px;display:flex;align-items:center;gap:6px">
+            <h4 style="font-size:.88rem;font-weight:600;color:var(--danger-text,var(--status-critical));margin:0 0 6px;display:flex;align-items:center;gap:6px">
               <i class="ph ph-trash"></i> Trash (${deletedTmpls.length})
             </h4>
             <table class="risk-table" style="width:100%;font-size:.85rem">
@@ -7789,7 +7811,7 @@ async function saveMyPassword() {
   const data = await res.json()
   if (res.ok) {
     msg.textContent = t('pw_changed')
-    msg.style.color = 'var(--success,#4ade80)'
+    msg.style.color = 'var(--success,var(--status-low))'
     dom('pwOld').value = ''; dom('pwNew').value = ''; dom('pwConfirm').value = ''
   } else {
     msg.textContent = data.error || t('err_saveFailed')
@@ -7811,7 +7833,7 @@ async function _renderTwofaSettingsBlock() {
   } catch {}
 
   if (has2FA) {
-    statusMsg.innerHTML = `<span style="color:var(--success,#4ade80)"><i class="ph ph-check-circle"></i> ${t('twofa_active')}</span>`
+    statusMsg.innerHTML = `<span style="color:var(--success,var(--status-low))"><i class="ph ph-check-circle"></i> ${t('twofa_active')}</span>`
     setupArea.innerHTML = `
       <p style="font-size:.82rem;color:var(--text-subtle);margin-bottom:8px">${t('twofa_disableWarn')}</p>
       <button class="btn btn-sm" style="border-color:var(--danger-text);color:var(--danger-text)" onclick="disable2FA()">
@@ -7819,7 +7841,7 @@ async function _renderTwofaSettingsBlock() {
       </button>
       <p id="twofaMsg" style="font-size:13px;margin-top:8px;display:none"></p>`
   } else {
-    statusMsg.innerHTML = `<span style="color:#f0b429"><i class="ph ph-shield-warning"></i> ${t('twofa_inactive')}</span>`
+    statusMsg.innerHTML = `<span style="color:var(--status-warning)"><i class="ph ph-shield-warning"></i> ${t('twofa_inactive')}</span>`
     // Load QR code
     try {
       const r = await fetch('/2fa/setup', { headers: apiHeaders() })
@@ -7862,7 +7884,7 @@ async function verify2FA() {
   })
   const data = await res.json()
   if (res.ok) {
-    if (msg) { msg.textContent = t('twofa_enabled'); msg.style.color = 'var(--success,#4ade80)' }
+    if (msg) { msg.textContent = t('twofa_enabled'); msg.style.color = 'var(--success,var(--status-low))' }
     _show2FAHint(false)   // Topbar-Chip ausblenden
     setTimeout(() => _renderTwofaSettingsBlock(), 1500)
   } else {
@@ -7896,7 +7918,7 @@ async function saveCisoSettings() {
   })
   const msg = document.getElementById('cisoSaveMsg')
   msg.style.display = ''
-  if (res.ok) { msg.textContent = t('msg_saved'); msg.style.color = 'var(--success,#4ade80)' }
+  if (res.ok) { msg.textContent = t('msg_saved'); msg.style.color = 'var(--success,var(--status-low))' }
   else { msg.textContent = t('err_saveFailed'); msg.style.color = 'var(--danger-text)' }
   setTimeout(() => { msg.style.display = 'none' }, 3000)
 }
@@ -7915,7 +7937,7 @@ async function saveGdpoSettings() {
   })
   const msg = document.getElementById('gdpoSaveMsg')
   msg.style.display = ''
-  if (res.ok) { msg.textContent = t('msg_saved'); msg.style.color = 'var(--success,#4ade80)' }
+  if (res.ok) { msg.textContent = t('msg_saved'); msg.style.color = 'var(--success,var(--status-low))' }
   else { msg.textContent = t('err_saveFailed'); msg.style.color = 'var(--danger-text)' }
   setTimeout(() => { msg.style.display = 'none' }, 3000)
 }
@@ -7936,7 +7958,7 @@ async function saveRevisionSettings() {
   })
   const msg = document.getElementById('revSaveMsg')
   msg.style.display = ''
-  if (res.ok) { msg.textContent = t('msg_saved'); msg.style.color = 'var(--success,#4ade80)'; renderSettingsPanel() }
+  if (res.ok) { msg.textContent = t('msg_saved'); msg.style.color = 'var(--success,var(--status-low))'; renderSettingsPanel() }
   else { msg.textContent = t('err_saveFailed'); msg.style.color = 'var(--danger-text)' }
   setTimeout(() => { msg.style.display = 'none' }, 3000)
 }
@@ -7958,7 +7980,7 @@ async function saveQmSettings() {
   })
   const msg = document.getElementById('qmSaveMsg')
   msg.style.display = ''
-  if (res.ok) { msg.textContent = t('msg_saved'); msg.style.color = 'var(--success,#4ade80)'; renderSettingsPanel() }
+  if (res.ok) { msg.textContent = t('msg_saved'); msg.style.color = 'var(--success,var(--status-low))'; renderSettingsPanel() }
   else { msg.textContent = t('err_saveFailed'); msg.style.color = 'var(--danger-text)' }
   setTimeout(() => { msg.style.display = 'none' }, 3000)
 }
@@ -7981,7 +8003,7 @@ async function saveIcsSettings() {
   })
   const msg = document.getElementById('icsSaveMsg')
   msg.style.display = ''
-  if (res.ok) { msg.textContent = t('msg_saved'); msg.style.color = 'var(--success,#4ade80)'; renderSettingsPanel() }
+  if (res.ok) { msg.textContent = t('msg_saved'); msg.style.color = 'var(--success,var(--status-low))'; renderSettingsPanel() }
   else { msg.textContent = t('err_saveFailed'); msg.style.color = 'var(--danger-text)' }
   setTimeout(() => { msg.style.display = 'none' }, 3000)
 }
@@ -8077,7 +8099,7 @@ async function aiDraftPolicy(opts = null) {
       <label for="aiDraftHint">${t('tmpl_aiDraftHint')}</label>
       <input id="aiDraftHint" class="input" maxlength="${cat.maxHint}" placeholder="${escHtml(t('tmpl_aiDraftHintPh'))}">
     </div>
-    <div id="aiDraftWarn" style="display:none;color:var(--danger-text,#e74c3c);font-size:13px;margin-top:10px"></div>
+    <div id="aiDraftWarn" style="display:none;color:var(--danger-text);font-size:13px;margin-top:10px"></div>
     <div style="margin-top:12px">
       <strong style="font-size:13px">${t('tmpl_aiDraftSent')}</strong>
       <pre id="aiDraftPrompt" style="white-space:pre-wrap;font-size:13px;line-height:1.45;max-height:min(42vh,380px);overflow:auto;background:var(--surface-2,#0002);padding:8px;border-radius:6px;margin:4px 0"></pre>
@@ -8086,7 +8108,7 @@ async function aiDraftPolicy(opts = null) {
       <div style="font-size:12px;color:var(--text-subtle);margin-top:4px">${t('tmpl_aiDraftLimit')}</div>
     </div>
     <div style="font-size:12px;color:var(--text-subtle);margin-top:8px">${t('tmpl_aiDraftOwnAi')}</div>
-    ${cat.enabled ? '' : `<div style="font-size:13px;color:var(--warning-text,#f59e0b);margin-top:8px">${t('tmpl_aiDraftDisabled')}</div>`}
+    ${cat.enabled ? '' : `<div style="font-size:13px;color:var(--warning-text,var(--status-amber));margin-top:8px">${t('tmpl_aiDraftDisabled')}</div>`}
     <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap">
       <button class="btn btn-secondary btn-sm" onclick="document.getElementById('aiDraftModal').remove()">${t('cancel')}</button>
       <button class="btn btn-secondary btn-sm" id="aiDraftCopy" onclick="aiDraftCopy()"><i class="ph ph-copy"></i> ${t('tmpl_aiDraftCopy')}</button>
@@ -9674,7 +9696,7 @@ async function submitGuidanceUpload() {
 // MASSNAHMEN – zentrales Register (Zuordnung zu SoA-Controls und Feststellungen)
 // ════════════════════════════════════════════════════════════
 
-const MEASURE_STATUS_COLOR = { planned: '#9ca3af', in_progress: '#60a5fa', implemented: '#4ade80', verified: '#22d3ee', cancelled: '#6b7280' }
+const MEASURE_STATUS_COLOR = { planned: 'var(--status-muted)', in_progress: 'var(--status-info)', implemented: 'var(--status-low)', verified: 'var(--status-cyan)', cancelled: 'var(--status-cancelled)' }
 let _measuresFilter  = { q: '', status: '', responsible: '', overdue: false, control: '', finding: '', origin: '' }   // origin: '' | tom | governance | risk | finding
 let _measuresList    = []
 let _measuresPending = null    // { open: id } | { newFor: { kind, id } } – von SoA-Control bzw. Feststellung aus gesetzt
@@ -9690,7 +9712,7 @@ function measureCanLink()   { return (ROLE_RANK[getCurrentRole()] || 0) >= ROLE_
 
 function _measureBadge(st) {
   const c = MEASURE_STATUS_COLOR[st] || '#888'
-  return `<span class="measure-badge" style="background:${c}22;color:${c};border:1px solid ${c}55">${escHtml(t('measures_status_' + st))}</span>`
+  return `<span class="measure-badge" style="background:${_themeAlpha(c, 13)};color:${c};border:1px solid ${_themeAlpha(c, 33)}">${escHtml(t('measures_status_' + st))}</span>`
 }
 function _measureIsOverdue(m) {
   return !!m.dueDate && m.dueDate < new Date().toISOString().slice(0, 10) && ['planned', 'in_progress'].includes(m.status)
@@ -9775,8 +9797,8 @@ async function loadMeasuresList() {
     [(sum.byStatus || {}).planned || 0, t('measures_status_planned'), MEASURE_STATUS_COLOR.planned],
     [(sum.byStatus || {}).in_progress || 0, t('measures_status_in_progress'), MEASURE_STATUS_COLOR.in_progress],
     [((sum.byStatus || {}).implemented || 0) + ((sum.byStatus || {}).verified || 0), t('measures_status_implemented'), MEASURE_STATUS_COLOR.implemented],
-    [sum.overdue || 0, t('reports_overdue'), '#f87171'],
-    [sum.withoutLinks || 0, t('measures_kpiNoLinks'), '#f0b429'],
+    [sum.overdue || 0, t('reports_overdue'), 'var(--status-critical)'],
+    [sum.withoutLinks || 0, t('measures_kpiNoLinks'), 'var(--status-warning)'],
   ].map(([v, l, c]) => `<div class="goals-kpi"><span class="goals-kpi-val" ${c ? `style="color:${c}"` : ''}>${v}</span><span class="goals-kpi-lbl">${escHtml(l)}</span></div>`).join('')
 
   dom('measuresChips').innerHTML =
@@ -9798,7 +9820,7 @@ async function loadMeasuresList() {
           <td><strong>${escHtml(m.title)}</strong>${m.tom ? ` <span class="measure-badge measure-tom" title="${escHtml(t('measures_isTom'))}">${escHtml(t('measures_tomBadge'))}</span>` : ''}${m.governance ? ` <span class="measure-badge measure-tom" title="${escHtml(t('measures_isGovernance'))}">${escHtml(t('measures_govBadge'))}</span>` : ''}${m.description ? `<div class="measure-desc">${escHtml(m.description.slice(0, 140))}${m.description.length > 140 ? '…' : ''}</div>` : ''}</td>
           <td>${_measureBadge(m.status)}</td>
           <td>${escHtml(m.responsible)}</td>
-          <td style="${_measureIsOverdue(m) ? 'color:#f87171;font-weight:600' : ''}">${escHtml(_measureDate(m.dueDate))}</td>
+          <td style="${_measureIsOverdue(m) ? 'color:var(--status-critical);font-weight:600' : ''}">${escHtml(_measureDate(m.dueDate))}</td>
           <td class="measure-links">
             ${m.linkedControls.length ? `<span title="${escHtml(t('measures_linksControls'))}"><i class="ph ph-shield-check"></i> ${m.linkedControls.length}</span>` : ''}
             ${m.linkedFindings.length ? `<span title="${escHtml(t('measures_linksFindings'))}"><i class="ph ph-magnifying-glass"></i> ${m.linkedFindings.length}</span>` : ''}
@@ -9898,9 +9920,9 @@ async function openMeasureForm(id = null, prefill = null) {
             <div class="form-group"><label class="form-label">${t('measures_fResponsible')}</label>
               <input id="msResp" class="form-input" ${dis} value="${escHtml(m ? m.responsible : '')}"></div>
             <div class="form-group"><label class="form-label">${t('measures_fDue')}</label>
-              <input id="msDue" type="date" class="form-input" ${dis} value="${escHtml(m && m.dueDate ? m.dueDate : '')}" style="color-scheme:dark"></div>
+              <input id="msDue" type="date" class="form-input" ${dis} value="${escHtml(m && m.dueDate ? m.dueDate : '')}" style="color-scheme:var(--color-scheme)"></div>
             <div class="form-group"><label class="form-label">${t('measures_fReview')}</label>
-              <input id="msReview" type="date" class="form-input" ${dis} value="${escHtml(m && m.reviewDate ? m.reviewDate : '')}" style="color-scheme:dark"></div>
+              <input id="msReview" type="date" class="form-input" ${dis} value="${escHtml(m && m.reviewDate ? m.reviewDate : '')}" style="color-scheme:var(--color-scheme)"></div>
             <div class="form-group"><label class="form-label">${t('measures_fStatus')}</label>
               <select id="msStatus" class="select" ${dis}>${statusOpts}</select></div>
           </div>
@@ -9939,7 +9961,7 @@ async function openMeasureForm(id = null, prefill = null) {
               <div class="form-group"><label class="form-label">${t('measures_fOwnerEmail')}</label>
                 <input id="msOwnerEmail" type="email" class="form-input" ${dis} value="${escHtml(m ? m.ownerEmail : '')}"></div>
               <div class="form-group"><label class="form-label">${t('measures_fCompleted')}</label>
-                <input id="msCompleted" type="date" class="form-input" ${dis} value="${escHtml(m && m.completedDate ? m.completedDate : '')}" style="color-scheme:dark"></div>
+                <input id="msCompleted" type="date" class="form-input" ${dis} value="${escHtml(m && m.completedDate ? m.completedDate : '')}" style="color-scheme:var(--color-scheme)"></div>
             </div>
             <div class="form-group"><label class="form-label">${t('measures_fNotes')}</label>
               <textarea id="msNotes" class="form-input" rows="2" ${dis}>${escHtml(m ? m.notes : '')}</textarea></div>
@@ -10318,15 +10340,15 @@ const RISK_LEVEL_CFG = {
 /* CVSS v3.1 Severity Bands — FIRST.org (freely usable, attribution recommended)
  * https://www.first.org/cvss/specification-document */
 const CVSS_BANDS = [
-  { min: 9.0, max: 10.0, get label() { return t('riskl_critical') }, cls: 'cvss-critical', color: '#dc2626',
+  { min: 9.0, max: 10.0, get label() { return t('riskl_critical') }, cls: 'cvss-critical', color: 'var(--status-red)',
     descKey: 'cvss_descCritical' },
-  { min: 7.0, max:  8.9, get label() { return t('riskl_high') }, cls: 'cvss-high',     color: '#ea580c',
+  { min: 7.0, max:  8.9, get label() { return t('riskl_high') }, cls: 'cvss-high',     color: 'var(--status-orange)',
     descKey: 'cvss_descHigh' },
-  { min: 4.0, max:  6.9, get label() { return t('riskl_medium') }, cls: 'cvss-medium',   color: '#ca8a04',
+  { min: 4.0, max:  6.9, get label() { return t('riskl_medium') }, cls: 'cvss-medium',   color: 'var(--status-yellow)',
     descKey: 'cvss_descMedium' },
-  { min: 0.1, max:  3.9, get label() { return t('riskl_low') }, cls: 'cvss-low',      color: '#16a34a',
+  { min: 0.1, max:  3.9, get label() { return t('riskl_low') }, cls: 'cvss-low',      color: 'var(--status-green-dark)',
     descKey: 'cvss_descLow' },
-  { min: 0.0, max:  0.0, get label() { return t('assets_lvlNone') }, cls: 'cvss-none',     color: '#6b7280',
+  { min: 0.0, max:  0.0, get label() { return t('assets_lvlNone') }, cls: 'cvss-none',     color: 'var(--status-cancelled)',
     descKey: 'cvss_descNone' },
 ]
 function riskCatLabel(cat) { return cat ? (cat.labelKey ? t(cat.labelKey) : escVal(cat.label || cat.id)) : '' }
@@ -10824,8 +10846,8 @@ async function renderRiskReports(el) {
         </table>
       </div>
       ${pending.length > 0 ? `
-      <div class="risk-report-card risk-report-full scan-review-banner" style="border-color:#f59e0b">
-        <h4><i class="ph ph-shield-warning" style="color:#f59e0b"></i> ${t('risk_approvalPending')} (${pending.length})</h4>
+      <div class="risk-report-card risk-report-full scan-review-banner" style="border-color:var(--status-amber)">
+        <h4><i class="ph ph-shield-warning" style="color:var(--status-amber)"></i> ${t('risk_approvalPending')} (${pending.length})</h4>
         <table class="risk-table">
           <thead><tr><th>${t('col_title')}</th><th>CVSS</th><th>${t('findings_severity')}</th><th>${t('risk_hostCol')}</th><th>${t('risk_cvesCol')}</th><th>${t('common_action')}</th></tr></thead>
           <tbody>${pending.map(r => `<tr>
@@ -10841,7 +10863,7 @@ async function renderRiskReports(el) {
       </div>` : ''}
       ${scanRisks.length > 0 ? `
       <div class="risk-report-card risk-report-full">
-        <h4><i class="ph ph-scan" style="color:#3b82f6"></i> ${t('risk_scanImports')} (${scanRisks.length} ${t('risk_approved').toLowerCase()})</h4>
+        <h4><i class="ph ph-scan" style="color:var(--status-blue)"></i> ${t('risk_scanImports')} (${scanRisks.length} ${t('risk_approved').toLowerCase()})</h4>
         <table class="risk-table">
           <thead><tr><th>${t('col_title')}</th><th>CVSS</th><th>${t('findings_severity')}</th><th>${t('risk_cvesCol')}</th><th>${t('risk_scoreCol')}</th><th>${t('col_status')}</th><th>${t('risk_approvedBy')}</th></tr></thead>
           <tbody>${scanRisks.map(r => `<tr onclick="openRiskDetail(${jsArg(r.id)})" style="cursor:pointer">
@@ -11983,7 +12005,7 @@ async function renderGdprAv(el) {
             <td><strong>${escHtml(a.processorName)}</strong><br><small style="color:var(--text-subtle)">${escHtml(a.title)}</small></td>
             <td><span class="gdpr-status gdpr-st-${escHtml(a.status)}">${escHtml(st?.label || a.status)}</span></td>
             <td style="font-size:.78rem">${escHtml(a.signatureDate || '—')}</td>
-            <td><span style="font-size:.78rem">${cl}/8</span> ${cl === 8 ? '<i class="ph ph-check-circle" style="color:#4ade80"></i>' : ''}</td>
+            <td><span style="font-size:.78rem">${cl}/8</span> ${cl === 8 ? '<i class="ph ph-check-circle" style="color:var(--status-low)"></i>' : ''}</td>
             <td style="font-size:.78rem">${escHtml(a.effectiveUntil || '—')}</td>
             <td onclick="event.stopPropagation()" class="gdpr-actions">
               ${a.filePath ? `<a href="/gdpr/av/${a.id}/file" target="_blank" class="btn btn-secondary btn-sm" title="${escHtml(t('ui_openDocument'))}"><i class="ph ph-file-pdf"></i></a>` : ''}
@@ -12133,7 +12155,7 @@ async function renderGdprDsfa(el) {
             <td><strong>${escHtml(d.title)}</strong></td>
             <td style="font-size:.78rem">${escHtml(d.linkedVvtId || '—')}</td>
             <td><span class="gdpr-risk gdpr-risk-${escHtml(d.residualRisk)}">${GDPR_RISK_LEVELS.find(l=>l.id===d.residualRisk)?.label || escHtml(d.residualRisk)}</span></td>
-            <td>${d.dpoConsulted ? '<i class="ph ph-check-circle" style="color:#4ade80"></i>' : '<i class="ph ph-x-circle" style="color:#f87171"></i>'}</td>
+            <td>${d.dpoConsulted ? '<i class="ph ph-check-circle" style="color:var(--status-low)"></i>' : '<i class="ph ph-x-circle" style="color:var(--status-critical)"></i>'}</td>
             <td><span class="gdpr-status gdpr-st-${escHtml(d.status)}">${escHtml(st?.label || d.status)}</span></td>
             <td onclick="event.stopPropagation()" class="gdpr-actions">
               ${gdprCanOwn() ? `<button class="btn btn-secondary btn-sm" onclick="openDsfaForm(${jsArg(d.id)})"><i class="ph ph-pencil"></i></button>` : ''}
@@ -12498,7 +12520,7 @@ async function renderGdprIncidents(el) {
             <td style="font-size:.78rem">${i.discoveredAt ? new Date(i.discoveredAt).toLocaleDateString('en-GB') : '—'}</td>
             <td>${i.saNotificationRequired && !i.saNotifiedAt ? gdprTimerHtml(i.discoveredAt) : '—'}</td>
             <td><span class="gdpr-risk gdpr-risk-${escHtml(i.riskLevel)}">${GDPR_RISK_LEVELS.find(l=>l.id===i.riskLevel)?.label || escHtml(i.riskLevel)}</span></td>
-            <td>${i.saNotifiedAt ? `<i class="ph ph-check-circle" style="color:#4ade80"></i> ${new Date(i.saNotifiedAt).toLocaleDateString('en-GB')}` : (i.saNotificationRequired ? '<i class="ph ph-x-circle" style="color:#f87171"></i> ' + t('gdpr_pending') : '—')}</td>
+            <td>${i.saNotifiedAt ? `<i class="ph ph-check-circle" style="color:var(--status-low)"></i> ${new Date(i.saNotifiedAt).toLocaleDateString('en-GB')}` : (i.saNotificationRequired ? '<i class="ph ph-x-circle" style="color:var(--status-critical)"></i> ' + t('gdpr_pending') : '—')}</td>
             <td><span class="gdpr-status gdpr-st-${escHtml(i.status)}">${escHtml(st?.label || i.status)}</span></td>
             <td onclick="event.stopPropagation()" class="gdpr-actions">
               ${gdprCanAudit() ? `<button class="btn btn-secondary btn-sm" onclick="openIncidentForm(${jsArg(i.id)})"><i class="ph ph-pencil"></i></button>` : ''}
@@ -12644,7 +12666,7 @@ async function renderGdprDsar(el) {
             <td style="font-size:.78rem">${escHtml(typ?.label || d.requestType)}</td>
             <td>${escHtml(d.dataSubjectName)}<br><small style="color:var(--text-subtle)">${escHtml(d.dataSubjectEmail)}</small></td>
             <td style="font-size:.78rem">${d.receivedAt ? new Date(d.receivedAt).toLocaleDateString('en-GB') : '—'}</td>
-            <td style="font-size:.78rem;${isOver ? 'color:#f87171;font-weight:600' : ''}">${deadline ? new Date(deadline).toLocaleDateString('en-GB') : '—'}${isOver ? ' <i class="ph ph-warning" style="color:#f87171"></i>' : ''}</td>
+            <td style="font-size:.78rem;${isOver ? 'color:var(--status-critical);font-weight:600' : ''}">${deadline ? new Date(deadline).toLocaleDateString('en-GB') : '—'}${isOver ? ' <i class="ph ph-warning" style="color:var(--status-critical)"></i>' : ''}</td>
             <td><span class="gdpr-status gdpr-st-${escHtml(d.status)}">${escHtml(st?.label || d.status)}</span></td>
             <td onclick="event.stopPropagation()" class="gdpr-actions">
               ${gdprCanEdit() ? `<button class="btn btn-secondary btn-sm" onclick="openDsarForm(${jsArg(d.id)})"><i class="ph ph-pencil"></i></button>` : ''}
@@ -13319,11 +13341,11 @@ async function openTrainingForm(id, backTab) {
           <div class="form-row">
             <div class="form-group">
               <label class="form-label">${t('col_dueDate')}</label>
-              <input id="tmDue" type="date" class="form-input" value="${escHtml(item?.dueDate||'')}" style="color-scheme:dark">
+              <input id="tmDue" type="date" class="form-input" value="${escHtml(item?.dueDate||'')}" style="color-scheme:var(--color-scheme)">
             </div>
             <div class="form-group">
               <label class="form-label">${t('trn_completedOn')}</label>
-              <input id="tmDone" type="date" class="form-input" value="${escHtml(item?.completedDate||'')}" style="color-scheme:dark">
+              <input id="tmDone" type="date" class="form-input" value="${escHtml(item?.completedDate||'')}" style="color-scheme:var(--color-scheme)">
             </div>
           </div>
           <div class="form-row">
@@ -13724,8 +13746,8 @@ async function openLegalForm(type, id) {
           </div>
         </div>
         <div class="form-row">
-          <div class="form-group"><label class="form-label">${t('legal_start')}</label><input id="lc_start" type="date" class="form-input" value="${escVal(item?.startDate||'')}" style="color-scheme:dark"></div>
-          <div class="form-group"><label class="form-label">${t('legal_end')}</label><input id="lc_end" type="date" class="form-input" value="${escVal(item?.endDate||'')}" style="color-scheme:dark"></div>
+          <div class="form-group"><label class="form-label">${t('legal_start')}</label><input id="lc_start" type="date" class="form-input" value="${escVal(item?.startDate||'')}" style="color-scheme:var(--color-scheme)"></div>
+          <div class="form-group"><label class="form-label">${t('legal_end')}</label><input id="lc_end" type="date" class="form-input" value="${escVal(item?.endDate||'')}" style="color-scheme:var(--color-scheme)"></div>
           <div class="form-group"><label class="form-label">${t('legal_noticePeriod')}</label><input id="lc_notice" type="number" class="form-input" value="${escVal(item?.noticePeriodDays||'')}" placeholder="e.g. 30"></div>
           <div class="form-group"><label class="form-label">${t('legal_contractValue')}</label><input id="lc_value" class="form-input" value="${escHtml(item?.value||'')}" placeholder="${escHtml(t('ph_costEg'))}"></div>
         </div>
@@ -13773,9 +13795,9 @@ async function openLegalForm(type, id) {
             <input id="ln_party" class="form-input" value="${escHtml(item?.counterparty||'')}" placeholder="${t('legal_companyPersonPh')}">
           </div>
           <div class="form-group"><label class="form-label">${t('legal_signedOn')}</label>
-            <input id="ln_signed" type="date" class="form-input" value="${escVal(item?.signingDate||'')}" style="color-scheme:dark"></div>
+            <input id="ln_signed" type="date" class="form-input" value="${escVal(item?.signingDate||'')}" style="color-scheme:var(--color-scheme)"></div>
           <div class="form-group"><label class="form-label">${t('legal_expiresOn')}</label>
-            <input id="ln_expiry" type="date" class="form-input" value="${escVal(item?.expiryDate||'')}" style="color-scheme:dark"></div>
+            <input id="ln_expiry" type="date" class="form-input" value="${escVal(item?.expiryDate||'')}" style="color-scheme:var(--color-scheme)"></div>
         </div>
         <div class="form-group"><label class="form-label">${t('ui_ownerResp')}</label>
           <input id="ln_owner" class="form-input" value="${escHtml(item?.owner||'')}" placeholder="${t('ui_ownerRespPh')}"></div>
@@ -13813,9 +13835,9 @@ async function openLegalForm(type, id) {
             <input id="lp_url" class="form-input" value="${escHtml(item?.url||'')}" placeholder="${escHtml(t('ui_urlPh'))}">
           </div>
           <div class="form-group"><label class="form-label">${t('legal_publishedOn')}</label>
-            <input id="lp_pub" type="date" class="form-input" value="${escVal(item?.publishedAt||'')}" style="color-scheme:dark"></div>
+            <input id="lp_pub" type="date" class="form-input" value="${escVal(item?.publishedAt||'')}" style="color-scheme:var(--color-scheme)"></div>
           <div class="form-group"><label class="form-label">${t('legal_nextReview')}</label>
-            <input id="lp_review" type="date" class="form-input" value="${escHtml(item?.nextReviewDate||'')}" style="color-scheme:dark"></div>
+            <input id="lp_review" type="date" class="form-input" value="${escHtml(item?.nextReviewDate||'')}" style="color-scheme:var(--color-scheme)"></div>
         </div>
         <div class="form-group"><label class="form-label">${t('ui_ownerResp')}</label>
           <input id="lp_owner" class="form-input" value="${escHtml(item?.owner||'')}" placeholder="${t('ui_ownerRespPh')}"></div>
@@ -14027,17 +14049,17 @@ const ASSET_CAT_LABELS = {
 }
 
 const ASSET_CLASS = {
-  public:               { get label() { return t('assl_clPublic') },       color: '#4ade80' },
-  internal:             { get label() { return t('assl_clInternal') },     color: '#60a5fa' },
-  confidential:         { get label() { return t('assl_clConfidential') }, color: '#f0b429' },
-  strictly_confidential:{ get label() { return t('assl_clStrict') }, color: '#f87171' },
+  public:               { get label() { return t('assl_clPublic') },       color: 'var(--status-low)' },
+  internal:             { get label() { return t('assl_clInternal') },     color: 'var(--status-info)' },
+  confidential:         { get label() { return t('assl_clConfidential') }, color: 'var(--status-warning)' },
+  strictly_confidential:{ get label() { return t('assl_clStrict') }, color: 'var(--status-critical)' },
 }
 
 const ASSET_CRIT = {
-  low:      { get label() { return t('assl_crLow') },    color: '#4ade80' },
-  medium:   { get label() { return t('assl_crMedium') }, color: '#60a5fa' },
-  high:     { get label() { return t('assl_crHigh') },   color: '#f0b429' },
-  critical: { get label() { return t('assl_crCritical') }, color: '#f87171' },
+  low:      { get label() { return t('assl_crLow') },    color: 'var(--status-low)' },
+  medium:   { get label() { return t('assl_crMedium') }, color: 'var(--status-info)' },
+  high:     { get label() { return t('assl_crHigh') },   color: 'var(--status-warning)' },
+  critical: { get label() { return t('assl_crCritical') }, color: 'var(--status-critical)' },
 }
 
 const ASSET_STATUS_LABELS = { get active() { return t('assl_stActive') }, get planned() { return t('assl_stPlanned') }, get decommissioned() { return t('assl_stDecommissioned') } }
@@ -14057,10 +14079,10 @@ function assetCritBadge(crit) {
 // Schutzbedarf aller Assets, die von ihm abhängen.
 
 const ASSET_PROT_LEVELS = {
-  1: { color: '#4ade80', get label() { return t('assets_lvl1') } },
-  2: { color: '#60a5fa', get label() { return t('assets_lvl2') } },
-  3: { color: '#f0b429', get label() { return t('assets_lvl3') } },
-  4: { color: '#f87171', get label() { return t('assets_lvl4') } },
+  1: { color: 'var(--status-low)', get label() { return t('assets_lvl1') } },
+  2: { color: 'var(--status-info)', get label() { return t('assets_lvl2') } },
+  3: { color: 'var(--status-warning)', get label() { return t('assets_lvl3') } },
+  4: { color: 'var(--status-critical)', get label() { return t('assets_lvl4') } },
 }
 
 const ASSET_PROT_GOALS = [
@@ -14290,7 +14312,7 @@ function _renderAssetsTable(list, canEdit, isAdmin, entMap) {
       <tbody>
         ${list.map(a => {
           const eolDays = a.endOfLifeDate ? Math.ceil((new Date(a.endOfLifeDate) - now) / 86400000) : null
-          const eolStr  = a.endOfLifeDate ? (eolDays < 0 ? `<span style="color:#f87171">${t('ack_statusExpired')}</span>` : eolDays <= 90 ? `<span style="color:#f0b429">${escHtml(a.endOfLifeDate)}</span>` : escHtml(a.endOfLifeDate)) : '—'
+          const eolStr  = a.endOfLifeDate ? (eolDays < 0 ? `<span style="color:var(--status-critical)">${t('ack_statusExpired')}</span>` : eolDays <= 90 ? `<span style="color:var(--status-warning)">${escHtml(a.endOfLifeDate)}</span>` : escHtml(a.endOfLifeDate)) : '—'
           return `<tr data-asset-id="${escVal(a.id)}">
             <td><strong>${escHtml(a.name)}</strong><br><span style="font-size:.75rem;color:var(--text-subtle)">${escHtml(assetCatLabel(a.category))}</span></td>
             <td style="font-size:.78rem;color:var(--text-subtle)">${escHtml(a.type ? assetTypeLabel(a.type) : '—')}</td>
@@ -14374,7 +14396,7 @@ async function renderAssetsByCategory(el) {
       <div class="asset-category-header">
         <i class="ph ph-folder"></i>
         <span>${escHtml(g.label)}</span>
-        <span class="asset-badge" style="color:#60a5fa;border-color:#60a5fa">${g.items.length}</span>
+        <span class="asset-badge" style="color:var(--status-info);border-color:var(--status-info)">${g.items.length}</span>
       </div>
       ${g.items.length === 0
         ? `<p style="color:var(--text-subtle);font-size:.82rem;padding:4px 0">${t('assets_noneInCategory')}</p>`
@@ -14418,11 +14440,11 @@ async function renderAssetsByClass(el) {
         </div>
       `).join('')}
       <div class="asset-summary-card">
-        <div class="assc-value" style="color:#f87171">${summary.criticalUnclassified || 0}</div>
+        <div class="assc-value" style="color:var(--status-critical)">${summary.criticalUnclassified || 0}</div>
         <div class="assc-label">${t('assets_critUnclassified')}</div>
       </div>
       <div class="asset-summary-card">
-        <div class="assc-value" style="color:#f0b429">${summary.endOfLifeSoon || 0}</div>
+        <div class="assc-value" style="color:var(--status-warning)">${summary.endOfLifeSoon || 0}</div>
         <div class="assc-label">${t('assets_eol90d')}</div>
       </div>
     </div>
@@ -14827,11 +14849,11 @@ async function openAssetForm(id) {
           <div class="form-row">
             <div class="form-group">
               <label class="form-label">${t('ui_purchaseDate')}</label>
-              <input id="asPurchase" type="date" class="form-input" value="${escVal(item?.purchaseDate||'')}" style="color-scheme:dark">
+              <input id="asPurchase" type="date" class="form-input" value="${escVal(item?.purchaseDate||'')}" style="color-scheme:var(--color-scheme)">
             </div>
             <div class="form-group">
               <label class="form-label">${t('asset_eolDate')}</label>
-              <input id="asEol" type="date" class="form-input" value="${escHtml(item?.endOfLifeDate||'')}" style="color-scheme:dark">
+              <input id="asEol" type="date" class="form-input" value="${escHtml(item?.endOfLifeDate||'')}" style="color-scheme:var(--color-scheme)">
             </div>
           </div>
         </div>
@@ -14976,14 +14998,22 @@ function _layoutAssetGraph(nodes, edges) {
   return { placed, width, height, edges: edges.filter(e => placed.has(e.from) && placed.has(e.to)) }
 }
 
+function _themeValue(color) {
+  const match = color.match(/^var\((--[\w-]+)\)$/)
+  if (!match) return color
+  return getComputedStyle(document.documentElement).getPropertyValue(match[1]).trim() || color
+}
+
 function _agTheme() {
   const cs = getComputedStyle(document.documentElement)
   const pick = (name, fallback) => (cs.getPropertyValue(name) || '').trim() || fallback
   return {
-    text:   pick('--text', '#e6edf3'),
-    subtle: pick('--text-subtle', '#8C9BAB'),
-    border: pick('--border', '#30363d'),
-    panel:  pick('--surface', '#161b22'),
+    text:    pick('--text', '#e6edf3'),
+    subtle:  pick('--text-subtle', '#8C9BAB'),
+    border:  pick('--border', '#30363d'),
+    panel:   pick('--surface', '#161b22'),
+    accent:  pick('--status-info', '#60a5fa'),
+    warning: pick('--status-warning', '#f0b429'),
   }
 }
 
@@ -15008,7 +15038,7 @@ function _drawAssetGraph(canvas, layout, selectedId) {
     const active = selectedId && (edge.from === selectedId || edge.to === selectedId)
 
     ctx.save()
-    ctx.strokeStyle = active ? '#60a5fa' : theme.border
+    ctx.strokeStyle = active ? theme.accent : theme.border
     ctx.lineWidth   = active ? 2 : 1.2
     ctx.beginPath()
     ctx.moveTo(x1, y1)
@@ -15017,7 +15047,7 @@ function _drawAssetGraph(canvas, layout, selectedId) {
 
     // Pfeilspitze in Vererbungsrichtung (nach unten)
     const size = 6
-    ctx.fillStyle = active ? '#60a5fa' : theme.border
+    ctx.fillStyle = active ? theme.accent : theme.border
     ctx.beginPath()
     ctx.moveTo(x2, y2)
     ctx.lineTo(x2 - size, y2 - size * 1.6)
@@ -15037,7 +15067,7 @@ function _drawAssetGraph(canvas, layout, selectedId) {
     ctx.fillStyle = theme.panel
     ctx.fill()
     ctx.lineWidth   = selected ? 2 : 1
-    ctx.strokeStyle = selected ? '#60a5fa' : (node.inherited ? '#f0b429' : theme.border)
+    ctx.strokeStyle = selected ? theme.accent : (node.inherited ? theme.warning : theme.border)
     if (node.inherited && !selected) ctx.setLineDash([4, 3])
     ctx.stroke()
     ctx.setLineDash([])
@@ -15062,7 +15092,7 @@ function _drawAssetGraph(canvas, layout, selectedId) {
       const own       = node.protection?.[goal.key]
       const inherited = node.protectionOrigins?.[goal.key] && node.protectionOrigins[goal.key] !== node.id
       const text      = `${goal.letter}${v}${inherited ? '↑' : ''}`
-      ctx.fillStyle   = protLevelColor(v)
+      ctx.fillStyle   = _themeValue(protLevelColor(v))
       ctx.globalAlpha = inherited && own !== v ? 0.95 : 1
       ctx.fillText(text, cx, y + 41)
       cx += ctx.measureText(text).width + 9
@@ -15071,6 +15101,11 @@ function _drawAssetGraph(canvas, layout, selectedId) {
     ctx.restore()
   }
 }
+
+window.addEventListener('isms:theme-changed', () => {
+  const state = _assetGraphState
+  if (state?.canvas?.isConnected) _drawAssetGraph(state.canvas, state.layout, state.selected)
+})
 
 function _assetGraphDetail(node, byId) {
   if (!node) return ''
@@ -15134,7 +15169,7 @@ async function renderAssetsGraph(el) {
         <div class="assc-label">${t('ui_relations')}</div>
       </div>
       <div class="asset-summary-card">
-        <div class="assc-value" style="color:#f0b429">${graph.nodes.filter(n => n.inherited).length}</div>
+        <div class="assc-value" style="color:var(--status-warning)">${graph.nodes.filter(n => n.inherited).length}</div>
         <div class="assc-label">${escHtml(t('assets_inheritedCount'))}</div>
       </div>
       <div class="asset-summary-card">
@@ -15155,7 +15190,7 @@ async function renderAssetsGraph(el) {
     <div class="asset-graph-wrap">
       <canvas id="assetGraphCanvas"></canvas>
       <div class="asset-graph-legend">
-        <span class="agl-item"><span class="agl-swatch" style="color:#f0b429"></span> ${escHtml(t('assets_inheritedCount'))}</span>
+        <span class="agl-item"><span class="agl-swatch" style="color:var(--status-warning)"></span> ${escHtml(t('assets_inheritedCount'))}</span>
         ${[1,2,3,4].map(v => `<span class="agl-item"><span class="agl-swatch" style="color:${protLevelColor(v)};background:${protLevelColor(v)}"></span> ${escHtml(ASSET_PROT_LEVELS[v].label)}</span>`).join('')}
         <span class="agl-item" style="margin-left:auto"><i class="ph ph-arrow-down"></i> ${escHtml(t('assets_inheritedFrom'))} ↓</span>
       </div>
@@ -15185,23 +15220,23 @@ async function renderAssetsGraph(el) {
 let _nis2Tab = 'governance'
 
 const NIS2_PRIO = {
-  CRITICAL: { color: '#f87171' },
-  HIGH:     { color: '#f0b429' },
-  MEDIUM:   { color: '#60a5fa' },
+  CRITICAL: { color: 'var(--status-critical)' },
+  HIGH:     { color: 'var(--status-warning)' },
+  MEDIUM:   { color: 'var(--status-info)' },
 }
 
 const NIS2_STATUS = {
-  open:        { color: '#8C9BAB', i18n: 'nis2_statusOpen'     },
-  in_progress: { color: '#60a5fa', i18n: 'nis2_statusProgress' },
-  completed:   { color: '#4ade80', i18n: 'nis2_statusDone'     },
-  na:          { color: '#6b7280', i18n: 'nis2_statusNa'       },
+  open:        { color: 'var(--text-subtle)', i18n: 'nis2_statusOpen'     },
+  in_progress: { color: 'var(--status-info)', i18n: 'nis2_statusProgress' },
+  completed:   { color: 'var(--status-low)', i18n: 'nis2_statusDone'     },
+  na:          { color: 'var(--status-cancelled)', i18n: 'nis2_statusNa'       },
 }
 
 const NIS2_PHASE_STATE = {
-  pending:   { color: '#8C9BAB', icon: 'ph-clock',          i18n: 'nis2_statePending'   },
-  due_soon:  { color: '#f0b429', icon: 'ph-warning',        i18n: 'nis2_stateDueSoon'   },
-  overdue:   { color: '#f87171', icon: 'ph-warning-octagon',i18n: 'nis2_stateOverdue'   },
-  submitted: { color: '#4ade80', icon: 'ph-check-circle',   i18n: 'nis2_stateSubmitted' },
+  pending:   { color: 'var(--text-subtle)', icon: 'ph-clock',          i18n: 'nis2_statePending'   },
+  due_soon:  { color: 'var(--status-warning)', icon: 'ph-warning',        i18n: 'nis2_stateDueSoon'   },
+  overdue:   { color: 'var(--status-critical)', icon: 'ph-warning-octagon',i18n: 'nis2_stateOverdue'   },
+  submitted: { color: 'var(--status-low)', icon: 'ph-check-circle',   i18n: 'nis2_stateSubmitted' },
 }
 
 const NIS2_PHASE_I18N = {
@@ -15289,7 +15324,7 @@ async function renderNis2Governance(el) {
   el.innerHTML = `
     <div class="asset-summary-grid">
       <div class="asset-summary-card">
-        <div class="assc-value" style="color:#4ade80">${summary.completionPct}%</div>
+        <div class="assc-value" style="color:var(--status-low)">${summary.completionPct}%</div>
         <div class="assc-label">${escHtml(t('nis2_completion'))}</div>
       </div>
       <div class="asset-summary-card">
@@ -15297,11 +15332,11 @@ async function renderNis2Governance(el) {
         <div class="assc-label">${escHtml(t('nis2_statusDone'))}</div>
       </div>
       <div class="asset-summary-card">
-        <div class="assc-value" style="color:${summary.criticalOpen ? '#f87171' : '#4ade80'}">${summary.criticalOpen}</div>
+        <div class="assc-value" style="color:${summary.criticalOpen ? 'var(--status-critical)' : 'var(--status-low)'}">${summary.criticalOpen}</div>
         <div class="assc-label">${escHtml(t('nis2_criticalOpen'))}</div>
       </div>
       <div class="asset-summary-card">
-        <div class="assc-value" style="color:${summary.unassigned ? '#f0b429' : '#4ade80'}">${summary.unassigned}</div>
+        <div class="assc-value" style="color:${summary.unassigned ? 'var(--status-warning)' : 'var(--status-low)'}">${summary.unassigned}</div>
         <div class="assc-label">${escHtml(t('nis2_unassigned'))}</div>
       </div>
       <div class="asset-summary-card">
@@ -15360,7 +15395,7 @@ function _renderNis2Table(items, canEdit) {
         ${items.map(item => `<tr>
           <td style="font-size:.75rem;color:var(--text-subtle)">${escHtml(item.id.replace('nis2_gov_', ''))}</td>
           <td style="font-size:.78rem" title="${escHtml(item.subParagraphText)}">${escHtml(item.subParagraph)})</td>
-          <td>${nis2Badge(_nis2PrioLabel(item.priority), NIS2_PRIO[item.priority]?.color || '#8C9BAB')}</td>
+          <td>${nis2Badge(_nis2PrioLabel(item.priority), NIS2_PRIO[item.priority]?.color || 'var(--text-subtle)')}</td>
           <td>
             <strong>${escHtml(item.title)}</strong>
             <br><span style="font-size:.74rem;color:var(--text-subtle)">${escHtml(item.category)}</span>
@@ -15425,7 +15460,7 @@ async function openNis2ItemForm(id) {
         <div class="training-form-section">
           <h4 class="training-form-section-title">
             <i class="ph ph-info"></i> Art. ${escHtml(item.article)} lit. ${escHtml(item.subParagraph)}
-            ${nis2Badge(item.priority, NIS2_PRIO[item.priority]?.color || '#8C9BAB')}
+            ${nis2Badge(item.priority, NIS2_PRIO[item.priority]?.color || 'var(--text-subtle)')}
           </h4>
           <p style="font-size:.86rem;line-height:1.5">${escHtml(item.description)}</p>
           <p style="font-size:.76rem;color:var(--text-subtle);margin-top:8px">
@@ -15535,8 +15570,8 @@ async function renderNis2Deadlines(el) {
         <br><span style="font-size:.74rem;color:var(--text-subtle)">${escHtml(row.entityName || '—')}</span></td>
       <td>${phaseCells}</td>
       <td>${row.overdue.length
-        ? nis2Badge(t('nis2_stateOverdue'), '#f87171')
-        : row.dueSoon.length ? nis2Badge(t('nis2_stateDueSoon'), '#f0b429') : nis2Badge(t('nis2_statePending'), '#8C9BAB')}</td>
+        ? nis2Badge(t('nis2_stateOverdue'), 'var(--status-critical)')
+        : row.dueSoon.length ? nis2Badge(t('nis2_stateDueSoon'), 'var(--status-warning)') : nis2Badge(t('nis2_statePending'), 'var(--text-subtle)')}</td>
       <td>
         <button class="btn btn-secondary btn-xs" onclick="openNis2IncidentForm(${jsArg(row.id)})">
           <i class="ph ph-arrow-right"></i> ${escHtml(t('nis2_details'))}
@@ -15552,11 +15587,11 @@ async function renderNis2Deadlines(el) {
         <div class="assc-label">${escHtml(t('nis2_tabDeadlines'))}</div>
       </div>
       <div class="asset-summary-card">
-        <div class="assc-value" style="color:${overdue ? '#f87171' : '#4ade80'}">${overdue}</div>
+        <div class="assc-value" style="color:${overdue ? 'var(--status-critical)' : 'var(--status-low)'}">${overdue}</div>
         <div class="assc-label">${escHtml(t('nis2_stateOverdue'))}</div>
       </div>
       <div class="asset-summary-card">
-        <div class="assc-value" style="color:${dueSoon ? '#f0b429' : '#4ade80'}">${dueSoon}</div>
+        <div class="assc-value" style="color:${dueSoon ? 'var(--status-warning)' : 'var(--status-low)'}">${dueSoon}</div>
         <div class="assc-label">${escHtml(t('nis2_stateDueSoon'))}</div>
       </div>
       <div class="asset-summary-card">
@@ -15626,7 +15661,7 @@ async function openNis2IncidentForm(id) {
             <div class="form-group">
               <label class="form-label">${escHtml(t('nis2_discoveredAt'))}</label>
               <input id="nis2Discovered" type="datetime-local" class="form-input"
-                     value="${escHtml(defaultWhen)}" style="color-scheme:dark">
+                     value="${escHtml(defaultWhen)}" style="color-scheme:var(--color-scheme)">
             </div>
           </div>
         </div>
@@ -15815,11 +15850,11 @@ async function switchGovTab(tab) {
 
 const GOV_REVIEW_TYPE_LABELS = { get annual() { return t('govl_typeAnnual') }, get interim() { return t('govl_typeInterim') }, get extraordinary() { return t('govl_typeExtra') } }
 const GOV_REVIEW_STATUS_LABELS = { get planned() { return t('govl_statPlanned') }, get completed() { return t('govl_statCompleted') }, get approved() { return t('govl_statApproved') } }
-const GOV_REVIEW_STATUS_COLORS = { planned: '#888', completed: '#60a5fa', approved: '#4ade80' }
+const GOV_REVIEW_STATUS_COLORS = { planned: '#888', completed: 'var(--status-info)', approved: 'var(--status-low)' }
 const GOV_PRIORITY_LABELS = { get low() { return t('govl_prioLow') }, get medium() { return t('govl_prioMedium') }, get high() { return t('govl_prioHigh') }, get critical() { return t('govl_prioCritical') } }
-const GOV_PRIORITY_COLORS = { low: '#4ade80', medium: '#f0b429', high: '#fb923c', critical: '#f87171' }
+const GOV_PRIORITY_COLORS = { low: 'var(--status-low)', medium: 'var(--status-warning)', high: 'var(--status-high)', critical: 'var(--status-critical)' }
 const GOV_ACTION_STATUS_LABELS = { get open() { return t('govl_actOpen') }, get in_progress() { return t('govl_actProgress') }, get completed() { return t('govl_actCompleted') }, get cancelled() { return t('govl_actCancelled') } }
-const GOV_ACTION_STATUS_COLORS = { open: '#888', in_progress: '#60a5fa', completed: '#4ade80', cancelled: '#555' }
+const GOV_ACTION_STATUS_COLORS = { open: '#888', in_progress: 'var(--status-info)', completed: 'var(--status-low)', cancelled: '#555' }
 const GOV_SOURCE_LABELS = { get management_review() { return t('govl_srcMgmtReview') }, get internal_audit() { return t('govl_srcInternal') }, get external_audit() { return t('govl_srcExternal') }, get incident() { return t('govl_srcIncident') }, get other() { return t('govl_srcOther') } }
 const GOV_COMMITTEE_LABELS = { get isms_committee() { return t('govl_cmtIsms') }, get ciso_meeting() { return t('govl_cmtCiso') }, get risk_committee() { return t('govl_cmtRisk') }, get management() { return t('govl_cmtMgmt') }, get other() { return t('govl_cmtOther') } }
 
@@ -15849,7 +15884,7 @@ async function renderGovReviews(el) {
       <tbody>
         ${reviews.map(r => `<tr>
           <td><strong>${escHtml(r.title)}</strong></td>
-          <td>${govBadge(GOV_REVIEW_TYPE_LABELS[r.type]||r.type, '#a78bfa')}</td>
+          <td>${govBadge(GOV_REVIEW_TYPE_LABELS[r.type]||r.type, 'var(--status-purple)')}</td>
           <td>${r.date ? new Date(r.date).toLocaleDateString('en-GB') : '—'}</td>
           <td>${govBadge(GOV_REVIEW_STATUS_LABELS[r.status]||r.status, GOV_REVIEW_STATUS_COLORS[r.status]||'#888')}</td>
           <td style="font-size:.82rem">${escHtml(r.chair||'—')}</td>
@@ -15927,7 +15962,7 @@ function filterGovActions() {
           <td><strong>${escHtml(a.title)}</strong>${a.notes?`<br><span style="font-size:.75rem;color:var(--text-subtle)">${escHtml(a.notes.slice(0,60))}${a.notes.length>60?'…':''}</span>`:''}</td>
           <td style="font-size:.8rem">${escHtml(GOV_SOURCE_LABELS[a.source]||a.source)}</td>
           <td style="font-size:.82rem">${escHtml(a.owner||'—')}</td>
-          <td style="font-size:.82rem;${overdue?'color:#f87171;font-weight:600':''}">${a.dueDate?new Date(a.dueDate).toLocaleDateString('en-GB'):'—'}</td>
+          <td style="font-size:.82rem;${overdue?'color:var(--status-critical);font-weight:600':''}">${a.dueDate?new Date(a.dueDate).toLocaleDateString('en-GB'):'—'}</td>
           <td>${govBadge(GOV_PRIORITY_LABELS[a.priority]||a.priority, GOV_PRIORITY_COLORS[a.priority]||'#888')}</td>
           <td>${govBadge(GOV_ACTION_STATUS_LABELS[a.status]||a.status, GOV_ACTION_STATUS_COLORS[a.status]||'#888')}</td>
           <td>
@@ -15972,7 +16007,7 @@ async function renderGovMeetings(el) {
           <td>${m.date ? new Date(m.date).toLocaleDateString('en-GB') : '—'}</td>
           <td style="font-size:.82rem">${escHtml(m.chair||'—')}</td>
           <td>${m.approved
-            ? `<span style="color:#4ade80"><i class="ph ph-check-circle"></i> ${t('yes')}</span>`
+            ? `<span style="color:var(--status-low)"><i class="ph ph-check-circle"></i> ${t('yes')}</span>`
             : `<span style="color:#888"><i class="ph ph-clock"></i> ${t('nis2_statePending')}</span>`}</td>
           <td style="white-space:nowrap">
             <button class="btn btn-secondary btn-sm" onclick="openGovMeetingForm(${jsArg(m.id)})"><i class="ph ph-pencil"></i></button>
@@ -16486,7 +16521,7 @@ async function renderBcmRequirements(el) {
         <a class="btn btn-secondary btn-sm" href="#" onclick="downloadBcmReqFile('/bcm/requirements/export.csv','bcm-requirements.csv');return false"><i class="ph ph-download-simple"></i> ${t('bcmr_export')}</a>${tools}</span>
     </div>
     <div style="height:8px;border-radius:4px;background:var(--surface-overlay);overflow:hidden;display:flex;margin-bottom:12px" title="${sm.implemented}/${sm.total}">
-      <div style="width:${pct(sm.implemented)}%;background:#22c55e"></div><div style="width:${pct(sm.partial)}%;background:#f59e0b"></div>
+      <div style="width:${pct(sm.implemented)}%;background:var(--status-green)"></div><div style="width:${pct(sm.partial)}%;background:var(--status-amber)"></div>
     </div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px">
       <input id="bcmrSearch" class="form-input" style="max-width:240px" placeholder="${escHtml(t('bcmr_search'))}" value="${escHtml(_bcmReq.q)}" oninput="_bcmReq.q=this.value;renderBcmReqTree()">
@@ -16840,7 +16875,7 @@ async function openBiaForm(id = null, prefill = null) {
           <div class="form-row">
             <div class="form-group">
               <label class="form-label">${t('ui_lastReview')}</label>
-              <input id="biaReview" type="date" class="form-input" value="${escVal(item?.lastReviewDate||'')}" style="color-scheme:dark">
+              <input id="biaReview" type="date" class="form-input" value="${escVal(item?.lastReviewDate||'')}" style="color-scheme:var(--color-scheme)">
             </div>
             <div class="form-group">
               <label class="form-label">${t('ui_entity')}</label>
@@ -17051,11 +17086,11 @@ async function openPlanForm(id = null, prefill = null) {
           <div class="form-row">
             <div class="form-group">
               <label class="form-label">${t('bcm_lastTest')}</label>
-              <input id="planLastTested" type="date" class="form-input" value="${escHtml(item?.lastTested||'')}" style="color-scheme:dark">
+              <input id="planLastTested" type="date" class="form-input" value="${escHtml(item?.lastTested||'')}" style="color-scheme:var(--color-scheme)">
             </div>
             <div class="form-group">
               <label class="form-label">${t('bcm_nextTest')}</label>
-              <input id="planNextTest" type="date" class="form-input" value="${escHtml(item?.nextTest||'')}" style="color-scheme:dark">
+              <input id="planNextTest" type="date" class="form-input" value="${escHtml(item?.nextTest||'')}" style="color-scheme:var(--color-scheme)">
             </div>
             <div class="form-group">
               <label class="form-label">${t('bcm_testResult')}</label>
@@ -17218,7 +17253,7 @@ async function openExerciseForm(id = null, prefill = null) {
             </div>
             <div class="form-group">
               <label class="form-label">${t('ui_date')}</label>
-              <input id="exDate" type="date" class="form-input" value="${escHtml(item?.date||'')}" style="color-scheme:dark">
+              <input id="exDate" type="date" class="form-input" value="${escHtml(item?.date||'')}" style="color-scheme:var(--color-scheme)">
             </div>
             <div class="form-group">
               <label class="form-label">${t('bcm_result')}</label>
@@ -17262,7 +17297,7 @@ async function openExerciseForm(id = null, prefill = null) {
           </div>
           <div class="form-group">
             <label class="form-label">${t('bcm_nextExercise')}</label>
-            <input id="exNext" type="date" class="form-input" value="${escVal(item?.nextExercise||'')}" style="color-scheme:dark">
+            <input id="exNext" type="date" class="form-input" value="${escVal(item?.nextExercise||'')}" style="color-scheme:var(--color-scheme)">
           </div>
           ${renderLinksBlock('ex', item?.linkedControls||[], item?.linkedPolicies||[])}
         </div>
@@ -17345,7 +17380,7 @@ const SUP_AUDIT_LABELS = {
 }
 
 function _supplierCritColor(c) {
-  const map = { critical: 'var(--color-R400,#de350b)', high: 'var(--color-O400,#f18d13)', medium: 'var(--color-Y400,#f0b429)', low: 'var(--color-G400,#4ade80)' }
+  const map = { critical: 'var(--color-R400,var(--status-danger-alt))', high: 'var(--color-O400,#f18d13)', medium: 'var(--color-Y400,var(--status-warning))', low: 'var(--color-G400,var(--status-low))' }
   return map[c] || 'var(--text-subtle)'
 }
 
@@ -17366,7 +17401,7 @@ function supEvidenceCell(s, today) {
 }
 
 function supStatusBadge(v) {
-  const cls = { active: 'var(--success-text,#4ade80)', under_review: 'var(--warning-text,#f0b429)', inactive: 'var(--text-subtle)', terminated: 'var(--danger-text,#f87171)' }
+  const cls = { active: 'var(--success-text,var(--status-low))', under_review: 'var(--warning-text,var(--status-warning))', inactive: 'var(--text-subtle)', terminated: 'var(--danger-text,var(--status-critical))' }
   return `<span style="display:inline-block;padding:2px 7px;border-radius:3px;font-size:.75rem;font-weight:600;color:${cls[v]||'var(--text-subtle)'};">${SUP_STATUS_LABELS[v] || escVal(v)}</span>`
 }
 
@@ -17395,13 +17430,13 @@ const SUP_TRIAGE_ISO_LABELS = {
 }
 
 function _supplierTriageColor(level) {
-  const map = { high: 'var(--color-R400,#de350b)', medium: 'var(--color-Y400,#f0b429)', low: 'var(--color-G400,#4ade80)', unassessed: 'var(--text-subtle)' }
+  const map = { high: 'var(--color-R400,var(--status-danger-alt))', medium: 'var(--color-Y400,var(--status-warning))', low: 'var(--color-G400,var(--status-low))', unassessed: 'var(--text-subtle)' }
   return map[level] || 'var(--text-subtle)'
 }
 function supTriageBadge(triageResult) {
   const level = triageResult?.level || 'unassessed'
   const color = _supplierTriageColor(level)
-  return `<span style="display:inline-block;padding:2px 7px;border-radius:3px;font-size:.75rem;font-weight:700;background:${color}22;color:${color};border:1px solid ${color}44">${SUP_TRIAGE_LEVEL_LABELS[level] || escVal(level)}</span>`
+  return `<span style="display:inline-block;padding:2px 7px;border-radius:3px;font-size:.75rem;font-weight:700;background:${_themeAlpha(color, 13)};color:${color};border:1px solid ${_themeAlpha(color, 27)}">${SUP_TRIAGE_LEVEL_LABELS[level] || escVal(level)}</span>`
 }
 function _triageSelectOptions(labels, current) {
   return `<option value="">${t('supl_triageNotAnswered')}</option>` +
@@ -17453,9 +17488,9 @@ async function renderSuppliers() {
       if (kpiBar) {
         kpiBar.innerHTML = [
           { label: t('suppliers_total'), value: s.total,          color: 'var(--text-primary)' },
-          { label: t('dash_critSuppliers'), value: s.critical,       color: 'var(--color-R400,#de350b)' },
-          { label: t('dash_auditsOverdue'), value: s.overdueAudits,  color: s.overdueAudits > 0 ? 'var(--color-R400,#f87171)' : 'var(--success-text)' },
-          { label: t('dash_withDataAccess'), value: s.withDataAccess, color: 'var(--warning-text,#f0b429)' },
+          { label: t('dash_critSuppliers'), value: s.critical,       color: 'var(--color-R400,var(--status-danger-alt))' },
+          { label: t('dash_auditsOverdue'), value: s.overdueAudits,  color: s.overdueAudits > 0 ? 'var(--color-R400,var(--status-critical))' : 'var(--success-text)' },
+          { label: t('dash_withDataAccess'), value: s.withDataAccess, color: 'var(--warning-text,var(--status-warning))' },
         ].map(k => `
           <div class="dash-card kpi" style="flex:1;min-width:120px;padding:12px 16px;text-align:center">
             <div style="font-size:1.5rem;font-weight:700;color:${escVal(k.color)}">${k.value}</div>
@@ -17701,11 +17736,11 @@ async function openSupplierForm(id = null) {
           <div class="form-row">
             <div class="form-group">
               <label class="form-label">${t('sup_lastAudit')}</label>
-              <input id="supLastAudit" type="date" class="form-input" value="${escVal(item?.lastAuditDate || '')}" style="color-scheme:dark">
+              <input id="supLastAudit" type="date" class="form-input" value="${escVal(item?.lastAuditDate || '')}" style="color-scheme:var(--color-scheme)">
             </div>
             <div class="form-group">
               <label class="form-label">${t('sup_nextAudit')}</label>
-              <input id="supNextAudit" type="date" class="form-input" value="${escHtml(item?.nextAuditDate || '')}" style="color-scheme:dark">
+              <input id="supNextAudit" type="date" class="form-input" value="${escHtml(item?.nextAuditDate || '')}" style="color-scheme:var(--color-scheme)">
             </div>
             <div class="form-group">
               <label class="form-label">${t('sup_evidenceUrl')}</label>
@@ -17717,7 +17752,7 @@ async function openSupplierForm(id = null) {
             </div>
             <div class="form-group">
               <label class="form-label">${t('sup_evidenceValidUntil')}</label>
-              <input id="supEvidenceValidUntil" type="date" class="form-input" value="${escHtml(item?.evidenceValidUntil || '')}" style="color-scheme:dark">
+              <input id="supEvidenceValidUntil" type="date" class="form-input" value="${escHtml(item?.evidenceValidUntil || '')}" style="color-scheme:var(--color-scheme)">
               <small class="form-hint">${t('sup_evidenceHint')}</small>
             </div>
             <div class="form-group">
@@ -18603,7 +18638,7 @@ async function _renderDistributionList(container, mode) {
   }
 
   const statusLabel  = { active: t('ack_statusActive'), completed: t('ack_statusCompleted'), expired: t('ack_statusExpired') }
-  const statusColor  = { active: '#4ade80', completed: '#60a5fa', expired: '#f87171' }
+  const statusColor  = { active: 'var(--status-low)', completed: 'var(--status-info)', expired: 'var(--status-critical)' }
 
   container.innerHTML = `
     <table class="data-table" style="width:100%">
@@ -18617,7 +18652,7 @@ async function _renderDistributionList(container, mode) {
             ? `<span style="color:var(--text-muted);font-size:12px">–</span>`
             : `<div style="display:flex;align-items:center;gap:8px">
                 <div style="flex:1;background:var(--bg-tertiary);border-radius:4px;height:8px;min-width:80px">
-                  <div style="width:${pct}%;background:#4ade80;height:8px;border-radius:4px"></div>
+                  <div style="width:${pct}%;background:var(--status-low);height:8px;border-radius:4px"></div>
                 </div>
                 <span style="font-size:12px;color:var(--text-muted)">${d.stats.confirmed}/${d.stats.total}</span>
               </div>`
@@ -18656,7 +18691,7 @@ function _renderNewDistributionForm(container, mode) {
         <i class="ph ph-info"></i> <strong>${t('ack_activeMode')}:</strong> ${modeInfo[mode] || escVal(mode)}
       </div>
 
-      <label class="form-label">${t('ack_policyApprovedOnly')} <span style="color:#f87171">*</span></label>
+      <label class="form-label">${t('ack_policyApprovedOnly')} <span style="color:var(--status-critical)">*</span></label>
       <select id="ackTemplateId" class="select" style="margin-bottom:16px">
         <option value="">${t('loading')}</option>
       </select>
@@ -18767,7 +18802,7 @@ async function openDistributionDetail(id) {
         <tbody>${acks.map(a => `<tr>
           <td>${escHtml(a.recipientEmail||'–')}</td>
           <td>${escHtml(a.recipientName||'–')}</td>
-          <td>${a.acknowledgedAt ? new Date(a.acknowledgedAt).toLocaleString() : `<span style="color:#fbbf24">${t('ack_pending')}</span>`}</td>
+          <td>${a.acknowledgedAt ? new Date(a.acknowledgedAt).toLocaleString() : `<span style="color:var(--status-medium)">${t('ack_pending')}</span>`}</td>
           <td style="font-size:12px;color:var(--text-muted)">${escVal(a.method)||'–'}</td>
           ${getCurrentRole()==='admin'?`<td><button class="btn btn-danger btn-sm" onclick="deleteAck(${jsArg(a.id)},${jsArg(id)})"><i class="ph ph-trash"></i></button></td>`:''}
         </tr>`).join('')}</tbody>
@@ -18960,16 +18995,16 @@ const AU_TYPES = {
   certification: { get label() { return t('audit_typeCertification') } },
 }
 const AU_STATUSES = {
-  planned:     { get label() { return t('audit_statusPlanned') },    color: '#60a5fa' },
-  in_progress: { get label() { return t('audit_statusInProgress') }, color: '#f0b429' },
-  completed:   { get label() { return t('audit_statusCompleted') },  color: '#4ade80' },
-  cancelled:   { get label() { return t('audit_statusCancelled') },  color: '#94a3b8' },
+  planned:     { get label() { return t('audit_statusPlanned') },    color: 'var(--status-info)' },
+  in_progress: { get label() { return t('audit_statusInProgress') }, color: 'var(--status-warning)' },
+  completed:   { get label() { return t('audit_statusCompleted') },  color: 'var(--status-low)' },
+  cancelled:   { get label() { return t('audit_statusCancelled') },  color: 'var(--status-slate)' },
 }
 const AU_RESULTS = {
-  open:           { get label() { return t('audit_resultOpen') },        color: '#94a3b8' },
-  conform:        { get label() { return t('audit_resultConform') },     color: '#4ade80' },
-  nonconform:     { get label() { return t('audit_resultNonconform') },  color: '#f87171' },
-  not_applicable: { get label() { return t('audit_resultNa') },          color: '#60a5fa' },
+  open:           { get label() { return t('audit_resultOpen') },        color: 'var(--status-slate)' },
+  conform:        { get label() { return t('audit_resultConform') },     color: 'var(--status-low)' },
+  nonconform:     { get label() { return t('audit_resultNonconform') },  color: 'var(--status-critical)' },
+  not_applicable: { get label() { return t('audit_resultNa') },          color: 'var(--status-info)' },
 }
 
 let _auTab       = 'audits'
@@ -18984,8 +19019,8 @@ function auIsAdmin()  { return (ROLE_RANK[getCurrentRole()] || 0) >= ROLE_RANK.a
 function auBadge(label, color) {
   return `<span class="au-badge" style="color:${color};border-color:${color}">${escHtml(label)}</span>`
 }
-const auStatusBadge = s => auBadge(AU_STATUSES[s]?.label || s, AU_STATUSES[s]?.color || '#94a3b8')
-const auResultBadge = r => auBadge(AU_RESULTS[r]?.label || r, AU_RESULTS[r]?.color || '#94a3b8')
+const auStatusBadge = s => auBadge(AU_STATUSES[s]?.label || s, AU_STATUSES[s]?.color || 'var(--status-slate)')
+const auResultBadge = r => auBadge(AU_RESULTS[r]?.label || r, AU_RESULTS[r]?.color || 'var(--status-slate)')
 
 function auPeriod(a) {
   const from = a.plannedStart || ''
@@ -19035,9 +19070,9 @@ async function renderAudits() {
   if (s && kpi) {
     kpi.innerHTML = [
       { label: t('audit_kpiTotal'),      value: s.total,      color: 'var(--text-primary)' },
-      { label: t('audit_kpiOverdue'),    value: s.overdue,    color: s.overdue > 0 ? '#f87171' : 'var(--success-text)' },
-      { label: t('audit_kpiUpcoming'),   value: s.upcoming,   color: '#60a5fa' },
-      { label: t('audit_kpiNonconform'), value: s.nonconform, color: s.nonconform > 0 ? '#f0b429' : 'var(--success-text)' },
+      { label: t('audit_kpiOverdue'),    value: s.overdue,    color: s.overdue > 0 ? 'var(--status-critical)' : 'var(--success-text)' },
+      { label: t('audit_kpiUpcoming'),   value: s.upcoming,   color: 'var(--status-info)' },
+      { label: t('audit_kpiNonconform'), value: s.nonconform, color: s.nonconform > 0 ? 'var(--status-warning)' : 'var(--success-text)' },
     ].map(k => `<div class="dash-card kpi" style="flex:1;min-width:120px;padding:12px 16px;text-align:center">
       <div style="font-size:1.5rem;font-weight:700;color:${escVal(k.color)}">${k.value}</div>
       <div style="font-size:.75rem;color:var(--text-subtle)">${escHtml(k.label)}</div></div>`).join('')
@@ -19109,7 +19144,7 @@ async function renderAuditList(el) {
           <td style="white-space:nowrap" class="${overdue ? 'bcm-overdue' : ''}">${auPeriod(a)}${overdue ? ' <i class="ph ph-warning-circle"></i>' : ''}</td>
           <td>${escHtml(a.leadAuditor || '—')}</td>
           <td>${auStatusBadge(a.status)}</td>
-          <td>${items.length}${nc ? ` <span style="color:#f87171">(${nc} ✗)</span>` : ''}</td>
+          <td>${items.length}${nc ? ` <span style="color:var(--status-critical)">(${nc} ✗)</span>` : ''}</td>
           <td onclick="event.stopPropagation()" style="white-space:nowrap">
             ${auCanWrite() ? `<button class="btn btn-secondary btn-xs" onclick="openAuditForm(${jsArg(a.id)})"><i class="ph ph-pencil"></i></button>
             <button class="btn btn-danger btn-xs" onclick="deleteAudit(${jsArg(a.id)})"><i class="ph ph-trash"></i></button>` : ''}
@@ -19358,7 +19393,7 @@ async function renderAuditPrograms(el) {
       <thead><tr><th>${t('audit_ref')}</th><th>${t('audit_year')}</th><th>${t('col_title')}</th><th>${t('col_status')}</th><th>${t('audit_tabAudits')}</th><th style="width:90px"></th></tr></thead>
       <tbody>${programs.length ? programs.map(p => `<tr class="risk-row" onclick="openAuditProgram(${jsArg(p.id)})">
         <td style="font-family:monospace">${escHtml(p.ref)}</td><td>${escVal(p.year)}</td><td><strong>${escHtml(p.title)}</strong></td>
-        <td>${auBadge(p.status === 'approved' ? t('audit_programApproved') : t('audit_programDraft'), p.status === 'approved' ? '#4ade80' : '#f0b429')}</td>
+        <td>${auBadge(p.status === 'approved' ? t('audit_programApproved') : t('audit_programDraft'), p.status === 'approved' ? 'var(--status-low)' : 'var(--status-warning)')}</td>
         <td>${countBy[p.id] || 0}</td>
         <td onclick="event.stopPropagation()">${auCanWrite() ? `<button class="btn btn-danger btn-xs" onclick="deleteAuditProgram(${jsArg(p.id)})"><i class="ph ph-trash"></i></button>` : ''}</td>
       </tr>`).join('') : `<tr><td colspan="6" class="dash-empty">${t('audit_noPrograms')}</td></tr>`}</tbody>
@@ -19390,7 +19425,7 @@ async function openAuditProgram(id) {
       <div class="training-form-header">
         <button class="btn btn-secondary btn-sm" onclick="switchAuditsTab('program')"><i class="ph ph-arrow-left"></i> ${t('audit_backToList')}</button>
         <h3 class="training-form-title" style="flex:1"><i class="ph ph-calendar-check"></i> ${escHtml(p.ref)} · ${escHtml(p.title)} (${p.year})
-          ${auBadge(approved ? t('audit_programApproved') : t('audit_programDraft'), approved ? '#4ade80' : '#f0b429')}</h3>
+          ${auBadge(approved ? t('audit_programApproved') : t('audit_programDraft'), approved ? 'var(--status-low)' : 'var(--status-warning)')}</h3>
         <button class="btn btn-secondary btn-sm" onclick="exportAuditProgramCsv(${jsArg(p.id)})"><i class="ph ph-file-csv"></i> CSV</button>
         <button class="btn btn-secondary btn-sm" onclick="exportAuditProgramPdf(${jsArg(p.id)})"><i class="ph ph-file-pdf"></i> PDF</button>
         ${w && !approved ? `<button class="btn btn-secondary btn-sm" onclick="openAuditProgramForm(${jsArg(p.id)})"><i class="ph ph-pencil"></i> ${t('edit')}</button>

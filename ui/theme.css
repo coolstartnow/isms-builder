@@ -1,0 +1,229 @@
+/* Zentrale Design-Tokens für Dark und Light. Dark entspricht dem bisherigen Stand. */
+
+:root {
+  --color-scheme: dark;
+  color-scheme: var(--color-scheme);
+
+  --bg:               #1D2125;
+  --surface:          #22272B;
+  --surface-raised:   #282E33;
+  --surface-overlay:  #2C333A;
+  --border:           #3B4350;
+  --border-subtle:    #2C333A;
+
+  --text:             #B6C2CF;
+  --text-subtle:      #8C9BAB;
+  --text-inverse:     #FFFFFF;
+  --text-disabled:    #596773;
+  --text-placeholder: #596773;
+
+  --accent:           #0052CC;
+  --accent-hover:     #0065FF;
+  --accent-subtle:    #1C3A5E;
+  --accent-text:      #4C9AFF;
+
+  --success:          #1F845A;
+  --success-text:     #2ABB7F;
+  --success-subtle:   #164B35;
+  --warning:          #A54800;
+  --warning-text:     #FAA53D;
+  --warning-subtle:   #3D1F00;
+  --btn-import-iso-text: #E3B341;
+  --role-badge-revision-text: #E2B96F;
+  --tmpl-review-due-soon-text: #FACC15;
+  --danger:           #CA3521;
+  --danger-text:      #F97171;
+  --danger-subtle:    #3D1210;
+
+  /* Wiederkehrende Statusfarben aus CSS und Inline-Styles. */
+  --status-critical:          #F87171;
+  --status-danger:            #EF4444;
+  --status-danger-alt:        #DE350B;
+  --status-red:               #DC2626;
+  --status-high:              #FB923C;
+  --status-orange:            #EA580C;
+  --status-medium:            #FBBF24;
+  --status-warning:           #F0B429;
+  --status-amber:             #F59E0B;
+  --status-yellow:            #CA8A04;
+  --status-low:               #4ADE80;
+  --status-success:           #34D399;
+  --status-green:             #22C55E;
+  --status-green-dark:        #16A34A;
+  --status-success-icon:      #27AE60;
+  --status-info:              #60A5FA;
+  --status-blue:              #3B82F6;
+  --status-info-alt:          #4F8CFF;
+  --status-sky:               #38BDF8;
+  --status-purple:            #A78BFA;
+  --status-purple-light:      #C084FC;
+  --status-violet:            #7C3AED;
+  --status-cyan:              #22D3EE;
+  --status-teal:              #2DD4BF;
+  --status-muted:             #9CA3AF;
+  --status-cancelled:         #6B7280;
+  --status-slate:             #94A3B8;
+  --status-incident:          #C0392B;
+  --status-incident-text:     #E74C3C;
+  --status-incident-hover:    #FF6B6B;
+  --status-pink:              #F472B6;
+  --status-cra:               #E11D48;
+  --status-custom:            #64748B;
+  --status-group:             #0EA5E9;
+
+  --status-low-surface:           #14532D;
+  --status-critical-surface:      #4C0519;
+  --status-medium-surface:        #3B2A1A;
+  --status-sky-surface:           #1A2F3B;
+  --status-purple-surface:        #2A1A3B;
+  --status-purple-light-surface:  #1E1A2E;
+  --status-neutral-surface:       #1A1A1A;
+
+  --sidebar-w:        240px;
+  --topbar-h:         56px;
+  --radius-sm:        4px;
+  --radius-md:        6px;
+  --radius-lg:        8px;
+  --shadow-sm:        0 1px 3px rgba(0,0,0,.35);
+  --shadow-md:        0 4px 12px rgba(0,0,0,.45);
+  --shadow-lg:        0 8px 24px rgba(0,0,0,.55);
+  --shadow-auth:      0 8px 32px rgba(0,0,0,.55);
+}
+
+[data-theme='light'] {
+  --color-scheme: light;
+  color-scheme: var(--color-scheme);
+
+  --bg:               #F4F5F7;
+  --surface:          #FFFFFF;
+  --surface-raised:   #F1F2F4;
+  --surface-overlay:  #E9EBEE;
+  --border:           #7A869A;
+  --border-subtle:    #DEE2E6;
+
+  --text:             #172B4D;
+  --text-subtle:      #526077;
+  --text-inverse:     #172B4D;
+  --text-disabled:    #5E6C84;
+  --text-placeholder: #526077;
+
+  --accent:           #0052CC;
+  --accent-hover:     #0065FF;
+  --accent-subtle:    #E9F2FF;
+  --accent-text:      #0052CC;
+
+  --success:          #216E4E;
+  --success-text:     #216E4E;
+  --success-subtle:   #DFF2E5;
+  --warning:          #7A5D00;
+  --warning-text:     #7A5D00;
+  --warning-subtle:   #FFF3D6;
+  --btn-import-iso-text: var(--warning-text);
+  --role-badge-revision-text: var(--warning-text);
+  --tmpl-review-due-soon-text: var(--warning-text);
+  --danger:           #AE2E24;
+  --danger-text:      #AE2E24;
+  --danger-subtle:    #FDECEA;
+
+  --status-critical:          var(--danger-text);
+  --status-danger:            var(--danger-text);
+  --status-danger-alt:        var(--danger-text);
+  --status-red:               var(--danger-text);
+  --status-high:              #A54800;
+  --status-orange:            #A54800;
+  --status-medium:            var(--warning-text);
+  --status-warning:           var(--warning-text);
+  --status-amber:             var(--warning-text);
+  --status-yellow:            var(--warning-text);
+  --status-low:               var(--success-text);
+  --status-success:           var(--success-text);
+  --status-green:             var(--success-text);
+  --status-green-dark:        var(--success-text);
+  --status-success-icon:      var(--success-text);
+  --status-info:              var(--accent-text);
+  --status-blue:              var(--accent-text);
+  --status-info-alt:          var(--accent-text);
+  --status-sky:               #00768A;
+  --status-purple:            #6D28D9;
+  --status-purple-light:      #6D28D9;
+  --status-violet:            #6D28D9;
+  --status-cyan:              #00768A;
+  --status-teal:              #00768A;
+  --status-muted:             var(--text-subtle);
+  --status-cancelled:         var(--text-subtle);
+  --status-slate:             var(--text-subtle);
+  --status-incident:          var(--danger);
+  --status-incident-text:     var(--danger-text);
+  --status-incident-hover:    var(--danger-text);
+  --status-pink:              #A21CAF;
+  --status-cra:               #BE123C;
+  --status-custom:            var(--text-subtle);
+  --status-group:             var(--accent-text);
+
+  --status-low-surface:           var(--success-subtle);
+  --status-critical-surface:      var(--danger-subtle);
+  --status-medium-surface:        var(--warning-subtle);
+  --status-sky-surface:           #E6F7F9;
+  --status-purple-surface:        #F3E8FF;
+  --status-purple-light-surface:  #F3E8FF;
+  --status-neutral-surface:       var(--surface-raised);
+
+  --shadow-sm:        0 1px 3px rgba(9,30,66,.15);
+  --shadow-md:        0 4px 12px rgba(9,30,66,.12);
+  --shadow-lg:        0 8px 24px rgba(9,30,66,.14);
+  --shadow-auth:      0 8px 32px rgba(9,30,66,.14);
+
+  /* Aliase für vorhandene Inline-Styles und ältere Komponenten. */
+  --text-inv:         var(--text-inverse);
+  --text-primary:     var(--text-inverse);
+  --text-muted:       var(--text-subtle);
+  --subtle:           var(--text-subtle);
+  --raised:           var(--surface-overlay);
+  --bg-card:          var(--surface);
+  --bg-tertiary:      var(--surface-raised);
+  --bg-info:          #E9F2FF;
+  --bg-subtle:        #F4F5F7;
+  --border-color:     var(--border);
+  --border-muted:     var(--border-subtle);
+  --brand:            var(--accent-text);
+  --brand-color:      var(--accent-text);
+  --color-danger:     var(--danger-text);
+  --color-muted:      var(--text-subtle);
+  --color-success:    var(--success-text);
+  --color-warning:    var(--warning-text);
+  --warn:             var(--warning-text);
+  --info:             #2563EB;
+  --yellow:           #7A5D00;
+  --surface-hover:    var(--surface-overlay);
+  --surface-2:        rgba(9,30,66,.06);
+  --surface2:         var(--surface-raised);
+  --surface3:         var(--surface-overlay);
+  --surface-01:       rgba(9,30,66,.04);
+  --surface-02:       rgba(9,30,66,.02);
+  --color-G400:       #216E4E;
+  --color-O400:       #7A5D00;
+  --color-R400:       #AE2E24;
+  --color-Y400:       #7A5D00;
+}
+
+[data-theme='light'] .demo-reset-banner,
+[data-theme='light'] .demo-reset-banner b { color: var(--warning-text); }
+
+.theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+  color: var(--text-subtle);
+  font-size: 16px;
+  cursor: pointer;
+}
+.theme-toggle:hover { background: var(--surface-overlay); color: var(--text-inverse); }
+.theme-toggle:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+.auth-theme-toggle { position: fixed; top: 12px; right: 12px; z-index: 50; }

@@ -73,6 +73,8 @@ const uiStatic = express.static(uiDir)
 const PUBLIC_UI_FILES = new Set([
   'login.html',
   'style.css',
+  'theme.css',
+  'theme.js',
   'logincheck.js',
   'login-submit.js',
   'qr2fa.js',

@@ -83,6 +83,17 @@ describe('Authentifizierungsschutz', () => {
   })
 })
 
+describe('Öffentliche Login-Assets', () => {
+  test.each([
+    ['theme.css', /text\/css/],
+    ['theme.js', /javascript/],
+  ])('GET /ui/%s ohne Cookie → 200 mit korrektem MIME-Type', async (file, mime) => {
+    const res = await request(app).get(`/ui/${file}`)
+    expect(res.status).toBe(200)
+    expect(res.headers['content-type']).toMatch(mime)
+  })
+})
+
 // ─── Whoami ───────────────────────────────────────────────────────────────────
 
 describe('GET /whoami', () => {
