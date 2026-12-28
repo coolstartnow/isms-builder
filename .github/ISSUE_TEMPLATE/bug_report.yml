@@ -1,0 +1,72 @@
+# © 2026 Claude Hecker — ISMS Builder — AGPL-3.0
+name: 🐞 Bug report
+description: Something does not work as documented. Ideas and feature requests go to Discussions › Ideas.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Issues are for bugs only.** If you want to suggest a new feature or an improvement,
+        please use [Discussions › Ideas](https://github.com/coolstartnow/isms-builder/discussions/new?category=ideas).
+        Security vulnerabilities: please report them privately via
+        [Security › Advisories](https://github.com/coolstartnow/isms-builder/security/advisories/new).
+  - type: checkboxes
+    id: is-bug
+    attributes:
+      label: Is this a bug?
+      options:
+        - label: The software behaves differently from what the documentation or the user interface promises. This is not a feature request.
+          required: true
+  - type: textarea
+    id: describe
+    attributes:
+      label: Describe the bug
+      description: A clear description of what is wrong.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1.
+        2.
+        3.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behaviour
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behaviour
+      description: What actually happens, including error messages.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: ISMS Builder version
+      placeholder: e.g. 1.85.0
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      value: |
+        - Installation (Docker / Node directly / Proxmox / other):
+        - OS:
+        - Node.js version (`node -v`):
+        - STORAGE_BACKEND (json / sqlite / mysql):
+        - Browser (for UI bugs):
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant logs
+      description: Server output or browser console errors. Remove passwords, tokens and personal data before posting.
+      render: text

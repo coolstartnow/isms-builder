@@ -110,11 +110,12 @@ docs/               – Architecture, API spec, data model
 - Reference any related issues: `Closes #123`
 - Do not force-push to shared branches
 
-## Issue Reports
+## Bugs, Ideas and Questions
 
-Use the GitHub Issue Templates:
-- **Bug Report** — unexpected behaviour with steps to reproduce
-- **Feature Request** — new module or enhancement with ISMS/ISO 27001 justification
+- **Issues are for bugs only.** Use the **Bug report** form: unexpected behaviour with steps to reproduce.
+- **Ideas and feature requests** go to [Discussions › Ideas](https://github.com/coolstartnow/isms-builder/discussions/new?category=ideas):
+  a new module, an enhancement or a new standard, ideally with its ISMS/ISO 27001 relevance. Others can comment and vote there.
+- **Questions** go to [Discussions › Q&A](https://github.com/coolstartnow/isms-builder/discussions/new?category=q-a).
 
 **Security vulnerabilities do not belong in an issue.** Use
 [private vulnerability reporting](https://github.com/coolstartnow/isms-builder/security/advisories/new)

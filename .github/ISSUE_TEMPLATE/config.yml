@@ -1,6 +1,16 @@
-blank_issues_enabled: true
+# © 2026 Claude Hecker — ISMS Builder — AGPL-3.0
+# Issues are for bugs only. Ideas, feature requests and questions go to Discussions.
+blank_issues_enabled: false
 
 contact_links:
+  - name: 💡 Suggest a feature or improvement
+    url: https://github.com/coolstartnow/isms-builder/discussions/new?category=ideas
+    about: >
+      Feature requests, enhancements and new standards belong in Discussions › Ideas,
+      not in Issues. There others can comment and vote, and we plan from there.
+  - name: ❓ Ask a question
+    url: https://github.com/coolstartnow/isms-builder/discussions/new?category=q-a
+    about: Questions about installation, configuration or usage go to Discussions › Q&A.
   - name: 🔒 Report a security vulnerability
     url: https://github.com/coolstartnow/isms-builder/security/advisories/new
     about: >

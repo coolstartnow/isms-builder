@@ -1729,9 +1729,9 @@ Alle Architekturdokumente liegen unter `docs/architecture/`. Das Projekt folgt O
 | `CONTRIBUTING.md` | Entwicklungs-Setup, Code-Stil, PR-Richtlinien, Anleitung zum Hinzufügen neuer Module |
 | `README.md` | Open-Source-README: Feature-Tabelle, Quick Start, Konfiguration, Architekturüberblick |
 | `docs/badges/version.svg` | Lokale SVG-Badge-Datei für die Versionsanzeige (wird in `README.md` eingebettet) |
-| `.github/ISSUE_TEMPLATE/bug_report.md` | GitHub-Issue-Template für Bug Reports |
-| `.github/ISSUE_TEMPLATE/feature_request.md` | GitHub-Issue-Template für Feature Requests |
-| `.github/ISSUE_TEMPLATE/security.md` | GitHub-Issue-Template für Sicherheitslücken (mit Hinweis auf privaten Kanal) |
+| `.github/ISSUE_TEMPLATE/bug_report.yml` | GitHub-Formular für Fehlermeldungen (Issues nur für Fehler) |
+| `.github/ISSUE_TEMPLATE/config.yml` | Keine leeren Issues; Verweise auf Discussions › Ideas (Wünsche), Discussions › Q&A (Fragen) und die private Meldung von Sicherheitslücken |
+| `.github/DISCUSSION_TEMPLATE/ideas.yml` | GitHub-Formular für Ideen und Verbesserungsvorschläge in Discussions › Ideas |
 | `.github/PULL_REQUEST_TEMPLATE.md` | PR-Checkliste (Tests, escHtml, Soft-Delete, CONTRIBUTING-Konformität) |
 | `docs/architecture/c4-diagrams.md` | C4-Architekturdiagramme (Level 1–3 + Deployment) als Mermaid |
 | `docs/architecture/data-model.md` | Vollständiges Datenmodell aller JSON-Stores mit Feldtabellen und ER-Übersicht |

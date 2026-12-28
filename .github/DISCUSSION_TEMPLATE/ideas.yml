@@ -1,0 +1,67 @@
+# © 2026 Claude Hecker — ISMS Builder — AGPL-3.0
+title: "[Idea] "
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for suggesting an idea. Ideas are collected and discussed here; others can comment and upvote.
+        We decide what goes into which version, so we cannot promise a date. Bugs go to Issues.
+  - type: textarea
+    id: summary
+    attributes:
+      label: Summary
+      description: "One or two sentences: what should the ISMS Builder be able to do?"
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or use case
+      description: What do you want to achieve, and what is hard or impossible today? Who does it (CISO, editor, approver, auditor …)?
+    validations:
+      required: true
+  - type: textarea
+    id: relevance
+    attributes:
+      label: ISMS / compliance relevance
+      description: Which ISO 27001 control, NIS2 article, GDPR requirement or other standard does this support? Leave empty if none.
+  - type: textarea
+    id: solution
+    attributes:
+      label: Proposed solution
+      description: How should it work? A rough UI or API sketch helps.
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives and workarounds
+      description: Other approaches you considered, or how you work around it today.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Documents and approval
+        - SoA and frameworks
+        - Risks
+        - Assets and suppliers
+        - Incidents and BCM
+        - Users, roles and sign-in (SSO, LDAP)
+        - Integrations (Nextcloud, NetBox, n8n, AI)
+        - Languages and translation
+        - User interface
+        - Installation and operation
+        - Other
+    validations:
+      required: true
+  - type: checkboxes
+    id: contribute
+    attributes:
+      label: Contribution
+      options:
+        - label: I would like to help (testing, translation, documentation or code).
+  - type: textarea
+    id: context
+    attributes:
+      label: Additional context
+      description: Screenshots, links to standards, examples from other tools.
